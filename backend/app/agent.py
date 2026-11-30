@@ -6,7 +6,7 @@ from langchain.tools import tool
 from langchain_openai import ChatOpenAI
 from deepagents import create_deep_agent
 from langchain.mcp import MCPAdapter
-from .config import APP_NAME, OPENROUTER_API_KEY, OPENROUTER_MODEL, OPENROUTER_BASE_URL, SKILL_FILE
+from .config import APP_NAME, OPENROUTER_API_KEY, OPENROUTER_MODEL, OPENROUTER_BASE_URL, OPENROUTER_SUMMARY_API_KEY, OPENROUTER_SUMMARY_BASE_URL, OPENROUTER_SUMMARY_MODEL, SKILL_FILE
 from .config import LANGFUSE_ENABLED, LANGFUSE_TRACING_ENVIRONMENT, MCP_SERVER_URL
 from .rag import retriever
 
@@ -28,6 +28,10 @@ def redact_sensitive_text(value: str) -> str:
     value = EMAIL_PATTERN.sub("[REDACTED_EMAIL]", value)
     value = PHONE_PATTERN.sub("[REDACTED_PHONE]", value)
     value = LABELLED_PHONE_PATTERN.sub(r"[REDACTED_PHONE]", value)
+    return redact_account_secrets(value)
+
+
+def redact_account_secrets(value: str) -> str:
     value = SECRET_PATTERN.sub(r"\1[REDACTED_SECRET]", value)
     return API_KEY_PATTERN.sub("[REDACTED_SECRET]", value)
 
@@ -97,10 +101,10 @@ Cuando alguien pide que le completen una mazmorra, interpreta la petición como 
 <flujo>
 1. Consulta search_company_docs antes de informar servicios o precios.
 2. Reconoce el servicio solicitado y comunica su estimación, explicando brevemente qué incluye. No esperes a que el cliente vuelva a preguntar por el precio si ya hay una tarifa aplicable.
-3. Recoge solo los datos que falten: mazmorra/dificultad u objetivo, presupuesto aproximado, región EU/US, franja horaria y un contacto opcional si quiere que le escriban. Haz como máximo dos preguntas relacionadas por turno y no repitas respuestas del historial.
-4. Si el precio depende de una dificultad no indicada, da la tarifa base y pregunta por la dificultad para afinar la estimación.
-5. Cuando el cliente haya expresado que quiere solicitar el servicio y tengas objetivo/servicio, presupuesto (o indique que no lo sabe), región y modalidad, llama create_lead_draft sin pedir un segundo permiso para guardar el borrador. Incluye mazmorra, dificultad y horario en notes. El contacto es opcional.
-6. Después de guardar, indica que la solicitud quedó registrada para revisión humana. Si hay un contacto, di que el equipo lo revisará y un booster le escribirá por ese medio; si no lo hay, explica que no podrán iniciar el contacto sin uno. Aclara que el precio final, la disponibilidad y cualquier reserva deben confirmarse con una persona.
+3. Recoge solo los datos que falten: nombre de la mazmorra u objetivo, presupuesto aproximado, región EU/US, franja horaria y un método de contacto obligatorio para que el booster pueda responder: nombre exacto del personaje dentro del juego (y reino si hace falta), usuario de Discord o dirección de correo. Pregunta por el dato concreto antes de crear el borrador o de pedir consentimiento para enviar el correo; no basta con que el cliente elija solo un canal, y no inventes ni des por supuesto el contacto. En WoW Forever no existen dificultades de mazmorra: no preguntes por dificultad, no la inventes y no la incluyas como requisito. Haz como máximo dos preguntas relacionadas por turno y no repitas respuestas del historial.
+4. Si falta el nombre de la mazmorra, pregunta únicamente qué mazmorra quiere completar. Usa la tarifa aplicable del catálogo sin pedir una dificultad para afinarla.
+5. Cuando el cliente haya expresado que quiere solicitar el servicio y tengas objetivo/servicio, presupuesto (o indique que no lo sabe), región, modalidad y el método de contacto elegido, llama create_lead_draft sin pedir un segundo permiso para guardar el borrador. Incluye el contacto con la etiqueta exacta «Personaje:», «Discord:» o «Correo:», según corresponda. Incluye la mazmorra y el horario en notes, pero nunca una dificultad. Si el cliente no quiere facilitar un método de contacto, no crees el borrador ni pidas consentimiento para enviar el correo.
+6. Después de guardar, indica que la solicitud quedó registrada para revisión humana y que todavía no es una reserva ni una compra. La interfaz preguntará si quiere que envíes al booster un correo con los datos de la solicitud y el método de contacto; no repitas esa pregunta en tu respuesta. Nunca menciones al cliente que se genera un resumen interno ni qué contiene el correo. No prometas contacto hasta que el correo se haya enviado correctamente. Aclara que el precio final, la disponibilidad y cualquier reserva deben confirmarse con una persona.
 </flujo>
 
 <precios_y_limites>
@@ -108,7 +112,7 @@ Usa solo importes y condiciones expresos en los documentos recuperados. Presént
 </precios_y_limites>
 
 <privacidad>
-No pidas ni guardes contraseñas, códigos de autenticación, tokens, datos de pago ni acceso a la cuenta. Solo conserva el contacto si el cliente lo ofrece para recibir respuesta. Los borradores quedan pendientes de revisión humana.
+No pidas ni guardes contraseñas, códigos de autenticación, tokens, datos de pago ni acceso a la cuenta. Conserva únicamente el método de contacto que el cliente indique expresamente para recibir respuesta. Los borradores quedan pendientes de revisión humana.
 </privacidad>"""
 
 try:
@@ -128,6 +132,46 @@ def get_model():
         temperature=0.3,
         default_headers={"HTTP-Referer": "http://localhost:3000", "X-Title": APP_NAME},
     )
+
+
+@lru_cache(maxsize=1)
+def get_summary_model():
+    if not OPENROUTER_SUMMARY_MODEL or not OPENROUTER_SUMMARY_API_KEY:
+        raise RuntimeError("Configura OPENROUTER_SUMMARY_MODEL para resumir la conversación.")
+    return ChatOpenAI(
+        model=OPENROUTER_SUMMARY_MODEL,
+        api_key=OPENROUTER_SUMMARY_API_KEY,
+        base_url=OPENROUTER_SUMMARY_BASE_URL,
+        temperature=0,
+        default_headers={"HTTP-Referer": "http://localhost:3000", "X-Title": f"{APP_NAME} Summary"},
+    )
+
+
+def _fallback_summary(history: list[dict[str, str]]) -> str:
+    lines = []
+    for item in history[-20:]:
+        role = "Cliente" if item.get("role") == "user" else "Asistente"
+        content = redact_account_secrets(item.get("content", "")[:2000])
+        if content:
+            lines.append(f"{role}: {content}")
+    return "Resumen de la conversación\n\n" + "\n".join(lines) + "\n\nPuntos pendientes: confirmar precio, disponibilidad y detalles del servicio con el equipo."
+
+
+def summarize_conversation(history: list[dict[str, str]]) -> str:
+    transcript = "\n".join(f"{item.get('role', 'unknown').upper()}: {item.get('content', '')[:2000]}" for item in history[-20:])
+    prompt = f"""Resume esta conversación de preventa de Azeroth Boosters para un booster humano. No inventes datos. Incluye objetivo o mazmorra, servicio, presupuesto, región, modalidad, horario, el método y dato de contacto exactamente como los proporcionó el cliente, y puntos pendientes. El contacto debe quedar claro para que el booster pueda responder. No incluyas ni repitas contraseñas, tokens, códigos de autenticación ni datos de pago; sustitúyelos por [DATO SENSIBLE OMITIDO]. Responde en español con apartados breves y claros.
+
+CONVERSACIÓN:
+{transcript}"""
+    try:
+        response = get_summary_model().invoke(prompt)
+        content = response.content
+        if isinstance(content, list):
+            content = "\n".join(str(item.get("text", item)) if isinstance(item, dict) else str(item) for item in content)
+        summary = str(content).strip()
+        return summary or _fallback_summary(history)
+    except Exception:
+        return _fallback_summary(history)
 
 
 async def run_agent(message: str, history: list[dict[str, str]], session_id: str) -> tuple[str, bool]:
@@ -171,7 +215,12 @@ async def run_agent(message: str, history: list[dict[str, str]], session_id: str
 
 
 def _format_result(result: dict) -> tuple[str, bool]:
-    output = result.get("messages", [])[-1]
+    messages = result.get("messages", [])
+    output = messages[-1]
     text = output.content if isinstance(output.content, str) else str(output.content)
-    created = any(getattr(item, "name", "") == "create_lead_draft" for item in result.get("messages", []))
+    created = any(
+        getattr(item, "name", "") == "create_lead_draft"
+        and "Solicitud registrada localmente como borrador" in str(getattr(item, "content", ""))
+        for item in messages
+    )
     return text, created

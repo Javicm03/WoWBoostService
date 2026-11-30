@@ -2,7 +2,7 @@
 
 Prototipo académico de un agente conversacional para una empresa ficticia de servicios de World of Warcraft Forever. Azeroth Boosters recoge el objetivo del jugador, presupuesto, región y modalidad preferida, consulta documentación interna (RAG) y prepara una solicitud en `data/leads.jsonl` para revisión humana.
 
-> Catálogo, precios y empresa son ficticios. El agente no acepta pagos, no reserva sesiones y no ejecuta compras. El fichero local es una bandeja de borradores, no un CRM de producción.
+> Catálogo, precios y empresa son ficticios. El agente no acepta pagos, no reserva sesiones y no ejecuta compras. El fichero local es una bandeja de borradores, no un CRM de producción. Tras crear un borrador, el agente pide permiso explícito antes de resumir la conversación y enviarla al correo interno configurado.
 
 ## Arquitectura
 
@@ -24,7 +24,7 @@ El navegador se sirve desde `frontend`; FastAPI corre en `backend`. Langfuse es 
 
 ## Inicio local
 
-1. Copia `.env.example` como `.env` en la raíz y añade tu clave de OpenRouter. No compartas ni subas `.env`.
+1. Copia `.env.example` como `.env` en la raíz . No compartas ni subas `.env`.
 2. En un terminal, inicia el servidor MCP desde `backend` (Python 3.11+):
 
    ```powershell
@@ -60,7 +60,7 @@ No abras `http://0.0.0.0:8001/mcp` en el navegador: `0.0.0.0` es una dirección 
 
 ### Solicitudes por correo a un booster
 
-En la página de Boosters, `Solicitar un boost` abre un formulario. Al enviarlo, FastAPI genera una plantilla adaptada al servicio en formatos HTML y texto, la dirige a `BOOSTER_CONTACT_EMAIL` y establece el correo del cliente como `Reply-To`. El envío utiliza Gmail SMTP: configura `BOOSTER_CONTACT_EMAIL`, `SMTP_USERNAME` (tu Gmail), `SMTP_PASSWORD` (contraseña de aplicación) y, opcionalmente, `SMTP_FROM_EMAIL`. Gmail requiere verificación en dos pasos para crear una contraseña de aplicación. El endpoint no guarda ni envía datos de cliente a Langfuse. Sin una configuración válida, el formulario indica el error y no afirma que se envió.
+En la página de Boosters, `Solicitar un boost` abre un formulario. Al enviarlo, FastAPI genera un correo profesional adaptado al servicio en formatos HTML y texto para `BOOSTER_CONTACT_EMAIL`, establece el correo del cliente como `Reply-To` y envía una confirmación independiente al cliente. El correo de confirmación solo acredita la recepción de la solicitud: no confirma precio, disponibilidad, reserva ni contratación. El envío utiliza Gmail SMTP: configura `BOOSTER_CONTACT_EMAIL`, `SMTP_USERNAME` (tu Gmail), `SMTP_PASSWORD` (contraseña de aplicación) y, opcionalmente, `SMTP_FROM_EMAIL`. Gmail requiere verificación en dos pasos para crear una contraseña de aplicación. El endpoint no guarda ni envía datos de cliente a Langfuse. El resumen del chat usa `OPENROUTER_SUMMARY_MODEL` y solo se envía a `BOOSTER_CONTACT_EMAIL` tras una aceptación explícita. Sin una configuración válida, la solicitud queda guardada y el agente permite reintentarlo, pero no afirma que se envió.
 
 También puedes ejecutar los tres servicios con Docker desde la raíz: `docker compose up --build`.
 

@@ -13,16 +13,23 @@ def save_lead_draft(
     budget_eur: str,
     region: str,
     preferred_mode: str,
-    contact: str = "",
+    contact: str,
     notes: str = "",
 ) -> str:
     """Save a clearly requested service as an unconfirmed draft for human follow-up.
 
     Never store passwords, authentication codes, payment information, or account tokens.
     Call only after the customer has expressed that they want the service and the basic
-    request details are known. Contact details are optional. Do not claim that a booking,
+    request details and a labeled contact method are known. Do not claim that a booking,
     price, or purchase is confirmed or that a message was sent automatically.
     """
+    contact = contact.strip()
+    method, separator, value = contact.partition(":")
+    if not separator or method.strip().casefold() not in {"personaje", "discord", "correo"} or not value.strip():
+        raise ValueError("Antes de registrar el borrador, solicita un contacto: Personaje: nombre, Discord: usuario o Correo: dirección.")
+    if value.strip().casefold() in {"no", "n/a", "na", "ninguno", "ninguna", "pendiente", "prefiero no compartirlo", "prefiero no indicarlo"}:
+        raise ValueError("El contacto debe incluir un nombre de personaje, usuario de Discord o dirección de correo proporcionado por el cliente.")
+
     record = {
         "id": datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S%f"),
         "created_at": datetime.now(timezone.utc).isoformat(),

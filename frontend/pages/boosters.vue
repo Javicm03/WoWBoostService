@@ -1,12 +1,19 @@
 <script setup lang="ts">
-import { ArrowRight, Check, ChevronDown, Menu, ShieldCheck, Sparkles, Swords, X } from 'lucide-vue-next'
+import { CheckboxIndicator, CheckboxRoot } from 'reka-ui'
+import { ArrowRight, Check, ShieldCheck, Sparkles, Swords, X } from 'lucide-vue-next'
+import UiSkeleton from '~/components/ui/UiSkeleton.vue'
 
-const menuOpen = ref(false)
+const { openAgent } = useAgentChat()
 const config = useRuntimeConfig()
 const requestModalOpen = ref(false)
 const requestSending = ref(false)
 const requestError = ref('')
 const requestSuccess = ref('')
+const selectedBooster = ref('Insanity')
+const loadedBoosterImages = ref(new Set<string>())
+const skeletonMinimumElapsed = ref(false)
+const dataSharingConsent = ref(false)
+let skeletonRevealTimer: ReturnType<typeof setTimeout> | undefined
 const request = ref({ name: '', email: '', service: '', details: '' })
 const availableServices = [
   'Mejora en JcJ', 'Ayuda en bandas', 'Ayuda en mazmorras', 'Subida de nivel',
@@ -14,20 +21,93 @@ const availableServices = [
   'Mejora de reputación', 'Obtención de monturas',
 ]
 
-function openRequestModal() {
+function openRequestModal(boosterName = 'Insanity') {
+  selectedBooster.value = boosterName
   requestModalOpen.value = true
   requestError.value = ''
   requestSuccess.value = ''
+  dataSharingConsent.value = false
 }
+
+function markBoosterImageLoaded(name: string) {
+  if (loadedBoosterImages.value.has(name)) return
+  loadedBoosterImages.value = new Set(loadedBoosterImages.value).add(name)
+}
+
+function isBoosterLoaded(name: string) {
+  return skeletonMinimumElapsed.value && loadedBoosterImages.value.has(name)
+}
+
+onMounted(() => {
+  skeletonRevealTimer = setTimeout(() => {
+    skeletonMinimumElapsed.value = true
+  }, 700)
+  nextTick(() => {
+    document.querySelectorAll<HTMLImageElement>('.booster-image[data-booster-name]').forEach((image) => {
+      const name = image.dataset.boosterName
+      if (image.complete && name) markBoosterImageLoaded(name)
+    })
+  })
+})
+
+onBeforeUnmount(() => {
+  if (skeletonRevealTimer) clearTimeout(skeletonRevealTimer)
+})
+
 useHead({
   title: 'Boosters | Azeroth Boosters',
   meta: [{ name: 'description', content: 'Conoce al equipo de boosters de Azeroth Boosters.' }],
 })
 
-const strengths = [
-  'Minería e ingeniería al máximo nivel',
-  'Profesiones secundarias desarrolladas',
-  'Conocimiento de WoW Classic y Retail',
+const boosters = [
+  {
+    name: 'Insanity',
+    cardClass: 'insanity-card',
+    image: '/team/insanity.png',
+    alt: 'Insanity, pícaro gnomo de la Alianza con dos dagas',
+    faction: 'ALIANZA',
+    classLabel: 'PÍCARO',
+    identity: 'Pícaro',
+    availability: 'Disponible para nuevas aventuras',
+    description: 'Especialista en servicios de boost, con minería e ingeniería al máximo nivel y todas las profesiones secundarias desarrolladas para echar una mano cuando haga falta. Conoce WoW Classic y Retail, las mazmorras y las bandas, y adapta cada encargo al objetivo de quien juega.',
+    strengths: ['Minería e ingeniería al máximo nivel', 'Profesiones secundarias desarrolladas', 'Conocimiento de WoW Classic y Retail'],
+  },
+  {
+    name: 'Uthred',
+    cardClass: 'uthred-card',
+    image: '/team/uthred.jpeg',
+    alt: 'Uthred, guerrero humano equipado para combatir en WoW Hardcore',
+    faction: 'ALIANZA',
+    classLabel: 'GUERRERO',
+    identity: 'Humano',
+    availability: 'Disponible para nuevas aventuras',
+    description: 'Jugador experimentado de WoW Hardcore, especializado en superar cada desafío con preparación, disciplina y conocimiento del riesgo. Domina la clase guerrero tanto como tanque como DPS, y combina herrería y minería para fabricar, mejorar y mantener el equipo listo para la próxima aventura.',
+    strengths: ['Experto en WoW Hardcore', 'Guerrero tanque y DPS', 'Herrería y minería'],
+  },
+  {
+    name: 'Knario',
+    cardClass: 'knario-card',
+    image: '/team/knario.png',
+    alt: 'Knario, elfo de la noche cazador junto a su mascota',
+    faction: 'ALIANZA',
+    classLabel: 'CAZADOR',
+    identity: 'Elfo de la noche',
+    availability: 'Disponible para nuevas aventuras',
+    description: 'Su cuenta principal está actualmente baneada; mientras tanto, se dedica al farmeo y la venta de oro con su cazador. Tiene un amplio conocimiento de la clase y destaca por su dedicación a optimizar el rendimiento y analizar parses en las raids.',
+    strengths: ['Farmeo y venta de oro con cazador', 'Amplio conocimiento de la clase', 'Dedicación a analizar parses en raids'],
+  },
+  {
+    name: 'Padre Grombel',
+    cardClass: 'padre-grombel-card',
+    image: '/team/grombel.jpeg',
+    alt: 'Padre Grombel, sacerdote humano de la Alianza',
+    faction: 'ALIANZA',
+    classLabel: 'SACERDOTE',
+    identity: 'Humano',
+    availability: 'Disponible para nuevas aventuras',
+    description: 'Roleplayer experto, lleva la palabra del Señor por Azeroth. Ofrece servicios a un precio más económico; los resultados pueden variar y no se garantiza que cada encargo salga a la perfección. No puede hacer dps, solo puede curar llevando la rama sagrado a su máximo potencial.',
+    strengths: ['Roleplay y narración en Azeroth', 'Sacerdote en la rama Sagrado', 'Servicios a precio más económico'],
+  },
 ]
 
 async function submitBoostRequest() {
@@ -35,10 +115,15 @@ async function submitBoostRequest() {
   requestSending.value = true
   requestError.value = ''
   requestSuccess.value = ''
+  if (dataSharingConsent.value !== true) {
+    requestError.value = 'Debes aceptar que tus datos se compartan con el booster para enviar la solicitud.'
+    requestSending.value = false
+    return
+  }
   const cleanName = request.value.name.trim()
   const cleanEmail = request.value.email.trim()
   if (cleanName.length < 2) {
-    requestError.value = 'Escribe tu nombre para que Insanity sepa a quién responder.'
+    requestError.value = `Escribe tu nombre para que ${selectedBooster.value} sepa a quién responder.`
     requestSending.value = false
     return
   }
@@ -55,9 +140,11 @@ async function submitBoostRequest() {
   try {
     const result = await $fetch<{ message: string }>(`${config.public.apiBase}/api/boosters/contact`, {
       method: 'POST',
-      body: { ...request.value, name: cleanName, email: cleanEmail },
+      body: { ...request.value, name: cleanName, email: cleanEmail, booster: selectedBooster.value, data_sharing_consent: true },
     })
-    requestSuccess.value = `Correo enviado correctamente. ${result.message}`
+    requestSuccess.value = result.message
+    request.value = { name: '', email: '', service: '', details: '' }
+    dataSharingConsent.value = false
   } catch (error: any) {
     const detail = error?.data?.detail
     if (typeof detail === 'string') requestError.value = detail
@@ -72,70 +159,70 @@ async function submitBoostRequest() {
 
 <template>
   <div class="site-shell boosters-page">
-    <header class="container nav-wrap">
-      <NuxtLink to="/" class="brand" aria-label="Azeroth Boosters, página principal">
-        <img class="brand-logo" src="/images/azeroth-boosters-logo.png" alt="" />
-        <span>AZEROTH<span class="brand-sub">BOOSTERS</span></span>
-      </NuxtLink>
-      <nav class="desktop-nav" aria-label="Navegación principal">
-        <NuxtLink to="/#servicios">Servicios <ChevronDown :size="13" /></NuxtLink>
-        <NuxtLink to="/boosters" aria-current="page" class="active">Boosters</NuxtLink>
-      </nav>
-      <div class="nav-actions">
-        <span class="region-pill"><span class="online-dot" /> EU · Online</span>
-        <NuxtLink to="/#inicio" class="nav-cta">Hablar con el asistente <ArrowRight :size="15" /></NuxtLink>
-        <button class="mobile-menu" @click="menuOpen = !menuOpen" aria-label="Abrir menú">
-          <component :is="menuOpen ? X : Menu" />
-        </button>
-      </div>
-      <nav v-if="menuOpen" class="mobile-nav" aria-label="Navegación móvil">
-        <NuxtLink to="/#servicios" @click="menuOpen = false">Servicios</NuxtLink>
-        <NuxtLink to="/boosters" @click="menuOpen = false">Boosters</NuxtLink>
-      </nav>
-    </header>
-
     <main>
       <section class="hero boosters-hero">
         <div class="boosters-hero-inner">
-          <div class="eyebrow"><span class="eyebrow-line" /> EL EQUIPO DETRÁS DE CADA AVENTURA</div>
-          <h1>Conoce a tus<br /><em>Boosters.</em></h1>
-          <p>Jugadores que conocen Azeroth y están listos para ayudarte a avanzar, mazmorra a mazmorra.</p>
-          <NuxtLink to="/#servicios" class="hero-link">Descubrir servicios <ArrowRight :size="16" /></NuxtLink>
+          <div class="eyebrow"><span class="eyebrow-line" /> REGISTRO DE GREMIO <span class="eyebrow-divider"></span></div>
+          <h1>Conoce a quien<br /><em>va contigo.</em></h1>
+          <p>Una pequeña comunidad de jugadores que conoce Azeroth por dentro. Conoce a quienes pueden acompañarte en tu próxima aventura.</p>
+          <NuxtLink to="/servicios" class="hero-link">Explorar el catálogo <ArrowRight :size="16" /></NuxtLink>
         </div>
-        <div class="hero-caption"><span class="caption-line" /> NUESTRO EQUIPO <span>01 / 01</span></div>
+        <aside class="roster-index"><span>{{ String(boosters.length).padStart(2, '0') }}</span><i /> <p>BOOSTERS<br />ALIANZA · AZEROTH</p></aside>
+        <div class="hero-caption"><span class="caption-line" /> PERSONAS, NO ALGORITMOS</div>
       </section>
 
       <section class="team-section container">
         <div class="team-heading">
           <div>
-            <div class="eyebrow">UN EQUIPO CON EXPERIENCIA</div>
-            <h2>La persona detrás del <em>personaje.</em></h2>
+            <div class="eyebrow">FICHA DEL GREMIO</div>
+            <h2>La persona detrás del<br /><em>personaje.</em></h2>
           </div>
-          <span class="roster-count"><span class="online-dot" /> 1 booster</span>
+          <span class="roster-count"><span class="online-dot" /> {{ boosters.length }} boosters</span>
         </div>
 
-        <article class="booster-card glass">
-          <div class="booster-image-wrap">
-            <img class="booster-image" src="/team/insanity.png" alt="Insanity, pícaro gnomo de la Alianza con dos dagas" />
-            <span class="faction-badge"><ShieldCheck :size="15" /> ALIANZA</span>
-          </div>
-          <div class="booster-info">
-            <div class="profile-kicker"><span class="online-dot" /> BOOSTER · PÍCARO</div>
-            <h3>Insanity</h3>
-            <p class="class-line"><Swords :size="16" /> Gnomo pícaro <span /> Alianza</p>
-            <p class="booster-description">
-              Especialista en servicios de boost, con minería e ingeniería al máximo nivel y todas las profesiones secundarias desarrolladas para echar una mano cuando haga falta. Tiene amplio conocimiento de WoW Classic y Retail y adapta cada servicio a lo que necesita el jugador. Amplio conocimiento de clase y mazmorras, con experiencia en raids y contenido de alto nivel.
-            </p>
-            <div class="expertise-heading"><Sparkles :size="15" /> ESPECIALIDADES</div>
-            <ul class="strength-list">
-              <li v-for="strength in strengths" :key="strength"><Check :size="15" /> {{ strength }}</li>
-            </ul>
-            <div class="profile-footer">
-              <span class="availability"><span class="online-dot" /> Disponible para nuevas aventuras</span>
-              <button class="profile-link" type="button" @click="openRequestModal">Solicitar un boost <ArrowRight :size="15" /></button>
-            </div>
-          </div>
-        </article>
+        <article v-for="booster in boosters" :key="booster.name" class="booster-card roster-spotlight" :class="booster.cardClass">
+           <div class="booster-image-wrap">
+             <img class="booster-image" :class="{ 'booster-image-loading': !isBoosterLoaded(booster.name) }" :src="booster.image" :alt="booster.alt" :data-booster-name="booster.name" loading="lazy" decoding="async" @load="markBoosterImageLoaded(booster.name)" @error="markBoosterImageLoaded(booster.name)" />
+             <UiSkeleton v-if="!isBoosterLoaded(booster.name)" class="booster-image-skeleton" />
+             <span class="faction-badge"><ShieldCheck :size="15" /> {{ booster.faction }}</span>
+           </div>
+           <div class="booster-info" :aria-busy="!isBoosterLoaded(booster.name)">
+             <div v-if="!isBoosterLoaded(booster.name)" class="booster-loading-skeleton" role="status" :aria-label="`Cargando ficha de ${booster.name}`">
+               <UiSkeleton class="skeleton-kicker" />
+               <UiSkeleton class="skeleton-title" />
+               <UiSkeleton class="skeleton-meta" />
+               <div class="skeleton-description">
+                 <UiSkeleton />
+                 <UiSkeleton />
+                 <UiSkeleton />
+               </div>
+               <UiSkeleton class="skeleton-section-heading" />
+               <div class="skeleton-strengths">
+                 <UiSkeleton />
+                 <UiSkeleton />
+                 <UiSkeleton />
+               </div>
+               <div class="skeleton-footer">
+                 <UiSkeleton class="skeleton-availability" />
+                 <UiSkeleton class="skeleton-button" />
+               </div>
+             </div>
+             <template v-else>
+               <div class="profile-kicker"><span class="online-dot" />{{ booster.classLabel }}</div>
+               <h3>{{ booster.name }}</h3>
+               <p class="class-line"><Swords :size="16" /> {{ booster.identity }} <span /> {{ booster.faction }}</p>
+               <p class="booster-description">{{ booster.description }}</p>
+               <div class="expertise-heading"><Sparkles :size="15" /> ESPECIALIDADES</div>
+               <ul class="strength-list">
+                 <li v-for="strength in booster.strengths" :key="strength"><Check :size="15" /> {{ strength }}</li>
+               </ul>
+               <div class="profile-footer">
+                 <span class="availability"><span class="online-dot" /> {{ booster.availability }}</span>
+                 <Button variant="primary" size="sm" class="profile-link" type="button" @click="openRequestModal(booster.name)">Solicitar un boost <ArrowRight :size="15" /></Button>
+               </div>
+             </template>
+           </div>
+         </article>
 
         <p class="roster-note">El precio y la disponibilidad de cada servicio se confirman con el equipo antes de empezar.</p>
       </section>
@@ -147,25 +234,31 @@ async function submitBoostRequest() {
         <span>AZEROTH<span class="brand-sub">BOOSTERS</span></span>
       </NuxtLink>
       <span>Proyecto académico · Servicios y precios ficticios</span>
-      <NuxtLink to="/#seguridad">Privacidad y confianza</NuxtLink>
+      <NuxtLink to="/privacidad">Privacidad y confianza</NuxtLink>
       <span>© 2026 Azeroth Boosters</span>
     </footer>
 
-    <div v-if="requestModalOpen" class="request-overlay" @click.self="requestModalOpen = false">
+    <div v-if="requestModalOpen" class="request-overlay">
       <section class="request-modal" role="dialog" aria-modal="true" aria-labelledby="request-title">
-        <button class="request-close" type="button" aria-label="Cerrar formulario" @click="requestModalOpen = false"><X :size="20" /></button>
-        <div class="eyebrow"><span class="eyebrow-line" /> CONTACTA CON INSANITY</div>
+        <Button variant="ghost" size="icon" class="request-close" type="button" aria-label="Cerrar formulario" @click="requestModalOpen = false"><X :size="20" /></Button>
+        <div class="eyebrow"><span class="eyebrow-line" /> CONTACTA CON {{ selectedBooster.toUpperCase() }}</div>
         <h2 id="request-title">Cuéntanos qué <em>necesitas.</em></h2>
-        <p class="request-intro">Prepararemos un correo con los detalles del servicio para que Insanity pueda responderte. No compartas contraseñas ni datos de acceso.</p>
+        <p class="request-intro">Prepararemos un correo con los detalles del servicio para que {{ selectedBooster }} pueda responderte. No compartas contraseñas ni datos de acceso.</p>
         <form class="request-form" novalidate @submit.prevent="submitBoostRequest">
           <label>Tu nombre<input v-model="request.name" minlength="2" maxlength="100" autocomplete="name" placeholder="Nombre" /></label>
           <label>Tu correo electrónico<input v-model="request.email" type="email" maxlength="254" autocomplete="email" placeholder="nombre@ejemplo.com" /></label>
           <label>Servicio que te interesa<select v-model="request.service"><option disabled value="">Selecciona un servicio</option><option v-for="service in availableServices" :key="service" :value="service">{{ service }}</option></select></label>
-          <label>Detalles para Insanity <span class="optional-label">Opcional</span><textarea v-model="request.details" maxlength="1200" rows="4" placeholder="Cuéntanos tu objetivo, personaje, presupuesto aproximado o disponibilidad…" /></label>
+          <label>Detalles para {{ selectedBooster }} <span class="optional-label">Opcional</span><textarea v-model="request.details" maxlength="1200" rows="4" placeholder="Cuéntanos tu objetivo, personaje, presupuesto aproximado o disponibilidad…" /></label>
+          <div class="data-consent">
+            <CheckboxRoot id="data-sharing-consent" v-model="dataSharingConsent" class="data-consent-checkbox" required aria-describedby="data-consent-help" :disabled="requestSending || !!requestSuccess" @update:model-value="requestError = ''">
+              <CheckboxIndicator class="data-consent-indicator"><Check :size="14" /></CheckboxIndicator>
+            </CheckboxRoot>
+            <label class="data-consent-copy" for="data-sharing-consent">Acepto que mis datos y los detalles de mi solicitud se compartan con {{ selectedBooster }} para que pueda responderme.</label>
+          </div>
           <p v-if="requestError" class="request-feedback error" role="alert">{{ requestError }}</p>
           <p v-if="requestSuccess" class="request-feedback success" role="status">{{ requestSuccess }}</p>
-          <button class="request-submit" type="submit" :disabled="requestSending || !!requestSuccess">{{ requestSending ? 'Enviando solicitud…' : requestSuccess ? 'Solicitud enviada' : 'Enviar solicitud a Insanity' }} <ArrowRight v-if="!requestSending" :size="16" /></button>
-          <small>El precio, la disponibilidad y cualquier reserva se confirman con el booster.</small>
+          <Button class="request-submit" type="submit" :disabled="requestSending || !!requestSuccess || dataSharingConsent !== true">{{ requestSending ? 'Enviando solicitud…' : requestSuccess ? 'Solicitud enviada' : `Enviar solicitud a ${selectedBooster}` }} <ArrowRight v-if="!requestSending" :size="16" /></Button>
+          <small>Recibirás un correo de confirmación. El precio, la disponibilidad y cualquier reserva se confirman con el booster.</small>
         </form>
       </section>
     </div>
@@ -173,78 +266,75 @@ async function submitBoostRequest() {
 </template>
 
 <style scoped>
-.nav-wrap { height:82px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(222,199,143,.1);position:relative;z-index:4; }
-.brand { display:flex;align-items:center;gap:10px;color:#ede5d0;font:800 .82rem 'Manrope',sans-serif;letter-spacing:.17em;text-decoration:none; }
-.brand-logo { display:block;width:68px;height:58px;object-fit:contain;flex:none;filter:drop-shadow(0 4px 10px rgba(0,0,0,.42)); }
-.brand-logo-footer { width:56px;height:48px; }
-.brand-sub { display:block;font-size:.52rem;letter-spacing:.31em;color:#a49c89;margin-top:2px; }
-.desktop-nav { display:flex;gap:34px;margin-left:40px; }
-.desktop-nav a,.mobile-nav a { display:flex;align-items:center;gap:6px;color:#aaa99f;text-decoration:none;font-size:.86rem;transition:color .2s; }
-.desktop-nav a:hover,.desktop-nav a.active,.mobile-nav a:hover { color:#f0bf55; }
-.nav-actions { display:flex;align-items:center;gap:18px; }
-.region-pill { color:#aaa99f;font-size:.75rem;display:flex;align-items:center;gap:7px; }
-.online-dot { width:7px;height:7px;border-radius:50%;background:#67bb86;box-shadow:0 0 9px #67bb8680;display:inline-block; }
-.nav-cta,.profile-link,.hero-link { display:inline-flex;align-items:center;justify-content:center;gap:9px;text-decoration:none;font-weight:700;transition:transform .2s,background .2s; }
-.nav-cta { padding:11px 15px;border-radius:999px;color:#24180c;background:#e9b54a;font-size:.75rem; }
-.nav-cta:hover,.profile-link:hover { transform:translateY(-2px);background:#ffdc89; }
-.mobile-menu,.mobile-nav { display:none; }
-.boosters-hero { display:flex;align-items:center; }
-.boosters-hero-inner { position:relative;z-index:2;width:min(1160px,calc(100% - 40px));margin:0 auto;padding:70px 0 105px; }
-.boosters-hero h1 { margin:22px 0 17px;color:#f4efe4;font:600 clamp(3.6rem,8vw,6.5rem)/.98 'Manrope',sans-serif;letter-spacing:-.065em; }
-.boosters-hero h1 em,.team-heading h2 em { color:#f0bf55;font-style:normal; }
-.boosters-hero p { max-width:470px;color:#d0d0ce;font-size:1rem;line-height:1.8; }
-.hero-link { margin-top:17px;padding:12px 0;color:#f3c967;font-size:.88rem; }
-.hero-link:hover { transform:translateX(3px); }
-.hero-caption { position:absolute;z-index:2;right:max(20px,calc((100% - 1160px)/2));bottom:35px;color:#c8bc9d;font-size:.64rem;letter-spacing:.18em;display:flex;align-items:center;gap:11px; }
-.hero-caption span:last-child { color:#c0b18b;margin-left:16px; }
-.caption-line { width:30px;height:1px;background:#e9b54a; }
-.team-section { padding-top:84px;padding-bottom:105px; }
-.team-heading { display:flex;align-items:end;justify-content:space-between;gap:24px;margin-bottom:28px; }
-.team-heading h2 { margin:12px 0 0;color:#ece6d8;font:600 clamp(1.8rem,4vw,2.7rem)/1.1 'Manrope',sans-serif;letter-spacing:-.045em; }
-.roster-count { display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid rgba(233,181,74,.2);border-radius:999px;color:#d0c5a9;background:rgba(255,255,255,.025);font-size:.76rem;white-space:nowrap; }
-.booster-card { display:grid;grid-template-columns:minmax(280px,.88fr) 1.12fr;gap:0;overflow:hidden;padding:12px;border-radius:24px;background:linear-gradient(135deg,rgba(12,22,32,.94),rgba(17,24,34,.9));border-color:rgba(226,181,89,.2);box-shadow:0 28px 90px rgba(0,0,0,.22); }
-.booster-image-wrap { position:relative;min-height:390px;overflow:hidden;border-radius:17px;background:#111923; }
-.booster-image { position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 40%;transition:transform .5s ease; }
-.booster-card:hover .booster-image { transform:scale(1.025); }
-.booster-image-wrap::after { content:'';position:absolute;inset:45% 0 0;background:linear-gradient(transparent,rgba(8,13,20,.46));pointer-events:none; }
-.faction-badge { position:absolute;z-index:1;left:16px;bottom:16px;display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid rgba(243,201,103,.28);border-radius:999px;color:#f1d28a;background:rgba(9,15,22,.76);backdrop-filter:blur(10px);font-size:.65rem;font-weight:800;letter-spacing:.12em; }
-.booster-info { padding:clamp(25px,4vw,48px);display:flex;flex-direction:column;justify-content:center; }
-.profile-kicker { display:flex;align-items:center;gap:8px;color:#e1bd6b;font-size:.67rem;font-weight:800;letter-spacing:.16em; }
-.booster-info h3 { margin:14px 0 4px;color:#f2ead9;font:700 clamp(2.3rem,5vw,3.4rem)/1 'Manrope',sans-serif;letter-spacing:-.06em; }
-.class-line { display:flex;align-items:center;gap:8px;margin:10px 0 19px;color:#cfb77d;font-size:.84rem; }
-.class-line svg { color:#e9b54a; }
-.class-line span { width:4px;height:4px;border-radius:50%;background:#8d8b83; }
-.booster-description { margin:0;color:#b9bec3;font-size:.9rem;line-height:1.8; }
-.expertise-heading { display:flex;align-items:center;gap:8px;margin-top:25px;color:#eac15d;font-size:.65rem;font-weight:800;letter-spacing:.15em; }
-.strength-list { list-style:none;display:grid;gap:10px;margin:14px 0 0;padding:0; }
-.strength-list li { display:flex;align-items:center;gap:9px;color:#d8d8d3;font-size:.82rem; }
-.strength-list li svg { flex:none;color:#7fc99b; }
-.profile-footer { display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:28px;padding-top:20px;border-top:1px solid rgba(255,255,255,.09); }
-.availability { display:flex;align-items:center;gap:7px;color:#9fa8aa;font-size:.7rem; }
-.profile-link { flex:none;padding:11px 14px;border:0;border-radius:999px;color:#24180c;background:#e9b54a;font-size:.74rem;cursor:pointer; }
-.roster-note { margin:16px 4px 0;color:#7e8890;font-size:.72rem;line-height:1.6; }
-.footer { display:flex;align-items:center;justify-content:space-between;border-top:1px solid rgba(223,196,128,.12);padding:22px 0 27px;color:#777a83;font-size:.69rem; }
-.footer>a:not(.brand) { color:#a9a396;text-decoration:none; }
-.footer .brand { transform:scale(.84);transform-origin:left center; }
-.request-overlay { position:fixed;z-index:20;inset:0;display:grid;place-items:center;padding:20px;background:rgba(4,7,12,.78);backdrop-filter:blur(7px);overflow-y:auto; }
-.request-modal { position:relative;width:min(540px,100%);max-height:calc(100vh - 40px);overflow-y:auto;padding:clamp(24px,5vw,40px);border:1px solid rgba(226,181,89,.24);border-radius:22px;background:linear-gradient(145deg,#18212b,#111821);box-shadow:0 30px 100px #0009; }
-.request-close { position:absolute;top:18px;right:18px;display:grid;place-items:center;width:36px;height:36px;border:1px solid #ffffff18;border-radius:50%;background:#ffffff08;color:#c6c9c9;cursor:pointer; }
-.request-modal h2 { margin:14px 40px 10px 0;color:#f2ead9;font:650 clamp(1.8rem,5vw,2.5rem)/1.08 'Manrope',sans-serif;letter-spacing:-.05em; }
-.request-modal h2 em { color:#f0bf55;font-style:normal; }
-.request-intro { margin:0 0 23px;color:#aeb5bb;font-size:.83rem;line-height:1.7; }
-.request-form { display:grid;gap:14px; }
-.request-form label { display:grid;gap:7px;color:#d9d7d1;font-size:.74rem;font-weight:700; }
-.request-form input,.request-form select,.request-form textarea { box-sizing:border-box;width:100%;min-width:0;border:1px solid rgba(221,172,76,.2);border-radius:10px;background:#10161e;color:#eee;padding:11px 12px;outline:none;font:inherit;font-size:.8rem; }
-.request-form input:focus,.request-form select:focus,.request-form textarea:focus { border-color:rgba(246,193,84,.58); }
-.request-form select:invalid { color:#888e96; }
-.request-form textarea { resize:vertical;min-height:90px;line-height:1.5; }
-.optional-label { color:#828b91;font-size:.67rem;font-weight:400; }
-.request-submit { display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;border:0;border-radius:999px;background:#e9b54a;color:#24180c;font-size:.78rem;font-weight:800;cursor:pointer; }
-.request-submit:disabled { opacity:.65;cursor:wait; }
-.request-form>small { color:#828b91;font-size:.67rem;line-height:1.5;text-align:center; }
-.request-feedback { margin:0;padding:10px 12px;border-radius:9px;font-size:.77rem;line-height:1.5; }
-.request-feedback.error { border:1px solid #be62624d;background:#a92f2f18;color:#f1abab; }
-.request-feedback.success { border:1px solid #66b98d55;background:#45976718;color:#a8dfbc; }
-@media(max-width:900px) { .desktop-nav { gap:20px;margin-left:0; }.region-pill { display:none; }.booster-card { grid-template-columns:minmax(250px,.85fr) 1.15fr; }.booster-info { padding:30px; } }
-@media(max-width:680px) { .container { width:calc(100% - 32px); }.nav-wrap { height:70px; }.desktop-nav,.nav-actions>.nav-cta { display:none; }.mobile-menu { display:grid;place-items:center;background:none;border:0;color:#ddd;cursor:pointer; }.mobile-nav { position:absolute;z-index:5;display:grid;gap:17px;top:64px;right:0;padding:18px;background:#171a23;border:1px solid #393735;border-radius:13px;min-width:180px; }.boosters-hero { min-height:calc(100svh - 70px); }.boosters-hero-inner { width:calc(100% - 32px);padding:65px 0 100px; }.boosters-hero h1 { font-size:clamp(3.25rem,15vw,4.6rem); }.boosters-hero p { max-width:380px;font-size:.91rem; }.hero-caption { right:16px;bottom:25px; }.team-section { padding-top:62px;padding-bottom:75px; }.team-heading { align-items:start;flex-direction:column;gap:16px; }.booster-card { grid-template-columns:1fr;padding:9px;border-radius:19px; }.booster-image-wrap { min-height:0;aspect-ratio:4/3; }.booster-info { padding:24px 18px 20px; }.booster-info h3 { font-size:2.6rem; }.booster-description { font-size:.85rem; }.profile-footer { align-items:flex-start;flex-direction:column; }.footer { display:grid;grid-template-columns:1fr 1fr;gap:13px; }.footer span:nth-child(2) { text-align:right; }.footer>a:not(.brand) { text-align:right; }.footer .brand-logo { width:50px;height:42px; }.footer .brand { transform:scale(.84); }.request-overlay{padding:10px;align-items:end}.request-modal{max-height:calc(100svh - 20px);padding:27px 20px 22px;border-radius:20px 20px 12px 12px}.request-form{gap:12px} }
+.nav-wrap{height:88px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #c29a5c33;position:relative;z-index:4}.brand{display:flex;align-items:center;gap:11px;color:#e8e1d2;font:700 .78rem 'DM Sans',sans-serif;letter-spacing:.17em;text-decoration:none}.brand-logo{display:block;width:68px;height:58px;object-fit:contain;flex:none;filter:drop-shadow(0 4px 10px #0008)}.brand-logo-footer{width:54px;height:46px}.brand-sub{display:block;font-size:.51rem;letter-spacing:.3em;color:#aa9c7b;margin-top:3px}.desktop-nav{display:flex;gap:34px;margin-left:60px}.desktop-nav a,.mobile-nav a{display:flex;align-items:center;gap:6px;color:#c6c0b1;text-decoration:none;font-size:.77rem;letter-spacing:.04em;transition:color .2s}.desktop-nav a:hover,.desktop-nav a.active,.mobile-nav a:hover{color:#d6ad6d}.nav-actions{display:flex;align-items:center;gap:18px}.region-pill{color:#b5ae9f;font-size:.7rem;display:flex;align-items:center;gap:7px}.online-dot{width:7px;height:7px;border-radius:50%;background:#83a27a;display:inline-block}.mobile-menu,.mobile-nav{display:none}
+.boosters-hero{min-height:490px;display:flex;align-items:center;background:#111713}.boosters-hero::before{background-position:center 45%;filter:saturate(.65) sepia(.18)}.boosters-hero::after{background:linear-gradient(90deg,rgba(11,17,14,.9),rgba(14,19,15,.7) 58%,rgba(11,16,13,.3))}.boosters-hero-inner{position:relative;z-index:2;width:min(1240px,calc(100% - 64px));margin:0 auto;padding:88px 0 112px}.eyebrow-divider{color:#83765e}.boosters-hero h1{max-width:720px;margin:26px 0 17px;color:#eee6d6;font:500 clamp(4rem,8vw,6.9rem)/.86 'Cormorant Garamond',Georgia,serif;letter-spacing:-.035em}.boosters-hero h1 em,.team-heading h2 em{color:#d3ab6d;font-style:italic}.boosters-hero p{max-width:460px;color:#d0c9b9;font-size:.93rem;line-height:1.8}.hero-link{display:inline-flex;align-items:center;gap:9px;margin-top:16px;color:#d3ab6d;font-size:.77rem;text-decoration:none;transition:gap .2s}.hero-link:hover{gap:15px}.hero-caption{position:absolute;z-index:2;right:max(32px,calc((100% - 1240px)/2));bottom:26px;color:#bfb59f;font-size:.56rem;letter-spacing:.18em;display:flex;align-items:center;gap:11px}.hero-caption span:last-child{color:#d0aa6c;margin-left:14px}.caption-line{width:28px;height:1px;background:#bd914b}.roster-index{position:absolute;z-index:2;right:max(32px,calc((100% - 1240px)/2));top:31%;width:190px;border-left:1px solid #c29a5c88;padding-left:18px;color:#ded5c1}.roster-index>span{font:500 2.4rem 'Cormorant Garamond';color:#c9a366}.roster-index i{display:block;width:28px;height:1px;margin:11px 0;background:#bd914b}.roster-index p{margin:0;color:#bfb59f;font-size:.55rem;line-height:1.8;letter-spacing:.15em}
+.team-section{padding-top:83px;padding-bottom:96px}.team-heading{display:flex;align-items:end;justify-content:space-between;gap:24px;margin-bottom:31px}.team-heading h2{margin:14px 0 0;color:#e9e1cf;font:500 clamp(2.2rem,4vw,3.7rem)/.95 'Cormorant Garamond',serif;letter-spacing:-.02em}.roster-count{display:inline-flex;align-items:center;gap:9px;padding:0 0 7px;border-bottom:1px solid #bd914b;color:#cfc3aa;font-size:.72rem;white-space:nowrap}.booster-card{display:grid;grid-template-columns:minmax(300px,.85fr) 1.15fr;gap:0;overflow:hidden;border-top:1px solid #bd914b66;border-bottom:1px solid #bd914b66;background:#151b16}.booster-card+.booster-card{margin-top:28px}.uthred-card{border-color:#a94a4266;background:#241817}.uthred-card .booster-info{background:linear-gradient(135deg,#241817,#301a19)}.uthred-card .profile-kicker,.uthred-card .expertise-heading{color:#d98272}.uthred-card .class-line svg,.uthred-card .strength-list li svg{color:#d66b5c}.uthred-card .faction-badge{border-color:#d66b5c;color:#e8a094}.uthred-card .profile-footer{border-color:#a94a424d}.uthred-card:hover{border-color:#d66b5c;background:#2d1a19}.booster-image-wrap{position:relative;min-height:490px;overflow:hidden;background:#151a17}.booster-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 37%;filter:saturate(.83);transition:transform .6s,filter .4s}.uthred-card .booster-image{object-position:center top}.booster-card:hover .booster-image{transform:scale(1.025);filter:saturate(1)}.booster-image-wrap::after{content:'';position:absolute;inset:55% 0 0;background:linear-gradient(transparent,rgba(13,18,14,.75));pointer-events:none}.faction-badge{position:absolute;z-index:1;left:20px;bottom:18px;display:inline-flex;align-items:center;gap:7px;padding:7px 0;border-bottom:1px solid #d0a568;color:#e4cf9c;font-size:.61rem;font-weight:700;letter-spacing:.14em}.booster-info{padding:clamp(26px,5vw,63px);display:flex;flex-direction:column;justify-content:center}.profile-kicker{display:flex;align-items:center;gap:10px;color:#c9a366;font-size:.6rem;font-weight:700;letter-spacing:.16em}.kicker-rule{width:24px;height:1px;background:#bd914b66}.booster-info h3{margin:15px 0 0;color:#eee5d2;font:500 clamp(3.5rem,6vw,5.2rem)/.84 'Cormorant Garamond',serif;letter-spacing:-.03em}.class-line{display:flex;align-items:center;gap:9px;margin:14px 0 21px;color:#d1b77e;font-size:.75rem}.class-line svg{color:#bd914b}.class-line span{width:3px;height:3px;border-radius:50%;background:#8d8b83}.booster-description{max-width:600px;margin:0;color:#bebbad;font-size:.83rem;line-height:1.85}.expertise-heading{display:flex;align-items:center;gap:8px;margin-top:27px;color:#d0a568;font-size:.59rem;font-weight:700;letter-spacing:.15em}.strength-list{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:11px 20px;margin:15px 0 0;padding:0}.strength-list li{display:flex;align-items:flex-start;gap:8px;color:#dad4c6;font-size:.72rem;line-height:1.5}.strength-list li svg{flex:none;color:#91a483}.profile-footer{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:30px;padding-top:18px;border-top:1px solid #ffffff20}.availability{display:flex;align-items:center;gap:7px;color:#aaa99d;font-size:.65rem}.profile-link{flex:none}.roster-note{margin:16px 4px 0;color:#8e8b7e;font-size:.68rem;line-height:1.6}.footer{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #b48c4f3b;padding:20px 0 24px;color:#858478;font-size:.65rem}.footer>a:not(.brand){color:#c0b391;text-decoration:none}.footer .brand{transform:scale(.86);transform-origin:left center}
+.request-overlay{position:fixed;z-index:20;inset:0;display:grid;place-items:center;padding:20px;background:#050805c9;backdrop-filter:blur(5px);overflow-y:auto}.request-modal{position:relative;width:min(540px,100%);max-height:calc(100vh - 40px);overflow-y:auto;padding:clamp(24px,5vw,40px);border:1px solid #bd914b88;border-radius:3px;background:#171d17;box-shadow:0 25px 80px #000b}.request-close{position:absolute;top:14px;right:14px}.request-modal h2{margin:17px 40px 10px 0;color:#eee5d2;font:500 clamp(2.3rem,5vw,3.4rem)/.9 'Cormorant Garamond',serif;letter-spacing:-.025em}.request-modal h2 em{color:#d0a568;font-style:italic}.request-intro{margin:0 0 23px;color:#b4b4a8;font-size:.79rem;line-height:1.7}.request-form{display:grid;gap:14px}.request-form label{display:grid;gap:7px;color:#ded7c8;font-size:.7rem;font-weight:700}.request-form input,.request-form select,.request-form textarea{box-sizing:border-box;width:100%;min-width:0;border:1px solid #bd914b44;border-radius:2px;background:#101612;color:#eee;padding:11px 12px;outline:none;font:inherit;font-size:.78rem}.request-form input:focus,.request-form select:focus,.request-form textarea:focus{border-color:#d0a568}.request-form select:invalid{color:#888e96}.request-form textarea{resize:vertical;min-height:90px;line-height:1.5}.optional-label{color:#8d9287;font-size:.65rem;font-weight:400}.request-submit{width:100%;min-height:42px}.request-submit:disabled{opacity:.65;cursor:wait}.request-form>small{color:#8d9287;font-size:.65rem;line-height:1.5;text-align:center}.request-feedback{margin:0;padding:10px 12px;border-radius:2px;font-size:.75rem;line-height:1.5}.request-feedback.error{border:1px solid #be626277;background:#a92f2f18;color:#f1abab}.request-feedback.success{border:1px solid #66b98d77;background:#45976718;color:#a8dfbc}
+@media(max-width:900px){.desktop-nav{gap:22px;margin-left:18px}.region-pill{display:none}.booster-card{grid-template-columns:minmax(250px,.8fr) 1.2fr}.booster-info{padding:32px}.roster-index{right:30px;width:150px}}
+@media(max-width:680px){.container{width:calc(100% - 36px)}.nav-wrap{height:72px}.desktop-nav,.nav-actions>.nav-cta{display:none}.mobile-menu{display:grid;place-items:center;border:0;background:none;cursor:pointer}.mobile-nav{position:absolute;z-index:5;display:grid;gap:0;top:64px;right:0;min-width:190px;padding:7px 14px;background:#161d17;border:1px solid #bd914b66}.mobile-nav a{padding:12px 0;border-bottom:1px solid #ffffff15}.mobile-nav a:last-child{border:0}.boosters-hero{min-height:auto;align-items:flex-start}.boosters-hero-inner{width:calc(100% - 36px);padding:75px 0 120px}.boosters-hero h1{font-size:clamp(3.7rem,16vw,5rem)}.boosters-hero p{max-width:360px;font-size:.85rem}.roster-index{top:auto;right:18px;bottom:58px;width:128px;padding-left:12px}.roster-index>span{font-size:1.8rem}.roster-index p{font-size:.48rem}.hero-caption{right:16px;bottom:20px;font-size:.46rem}.team-section{padding-top:62px;padding-bottom:73px}.team-heading{align-items:flex-start;flex-direction:column;gap:16px}.team-heading h2{font-size:2.85rem}.booster-card{grid-template-columns:1fr}.booster-image-wrap{min-height:0;aspect-ratio:4/3}.booster-info{padding:27px 20px 25px}.booster-info h3{font-size:4rem}.booster-description{font-size:.8rem}.strength-list{grid-template-columns:1fr;gap:8px}.profile-footer{align-items:flex-start;flex-direction:column;gap:14px}.roster-note{font-size:.65rem}.footer{display:grid;grid-template-columns:1fr 1fr;gap:12px}.footer span:nth-child(2){text-align:right}.footer>a:not(.brand){text-align:right}.footer .brand-logo{width:48px;height:40px}.footer .brand{transform:scale(.82)}.request-overlay{padding:10px;align-items:end}.request-modal{max-height:calc(100svh - 20px);padding:27px 20px 22px}.request-form{gap:12px}}
+</style>
+
+<style scoped>
+.data-consent{display:flex;align-items:flex-start;gap:11px;padding:12px;border:1px solid #bd914b44;background:#101612}
+.data-consent-checkbox{width:19px;height:19px;flex:none;display:grid;place-items:center;margin-top:1px;padding:0;border:1px solid #bd914b77;border-radius:2px;background:#171d17;color:#171d17;cursor:pointer}
+.data-consent-checkbox[data-state="checked"]{border-color:#d0a568;background:#d0a568}
+.data-consent-checkbox:focus-visible{outline:2px solid #d0a568;outline-offset:2px}
+.data-consent-checkbox:disabled{cursor:not-allowed;opacity:.6}
+.data-consent-copy{display:block!important;gap:0!important;color:#ded7c8!important;font-size:.7rem!important;font-weight:400!important;line-height:1.55;cursor:pointer}
+.data-consent-help{margin:-8px 0 0;color:#8d9287;font-size:.65rem;line-height:1.5}
+.request-submit:disabled{cursor:not-allowed}
+.knario-card{border-color:#64886b;background:#142319}
+.knario-card .booster-info{background:linear-gradient(135deg,#142319,#1b3021)}
+.knario-card .profile-kicker,.knario-card .expertise-heading{color:#9fc89b}
+.knario-card .class-line,.knario-card .class-line svg,.knario-card .strength-list li svg{color:#91b48a}
+.knario-card .profile-footer{border-color:#9fc89b38}
+.knario-card:hover{border-color:#9fc89b;background:#1a3021}
+.knario-card .booster-image{object-position:center top;transform:scale(1.08);transform-origin:center top}
+.knario-card:hover .booster-image{transform:scale(1.105)}
+
+.padre-grombel-card{border-color:#d6d0c3;background:#f0eee6}
+.padre-grombel-card .booster-info{background:linear-gradient(135deg,#f5f3eb,#e9e5d9)}
+.padre-grombel-card .booster-info h3{color:#292d27}
+.padre-grombel-card .profile-kicker,.padre-grombel-card .expertise-heading{color:#657b59}
+.padre-grombel-card .class-line,.padre-grombel-card .class-line svg{color:#74664e}
+.padre-grombel-card .booster-description{color:#4d5149}
+.padre-grombel-card .strength-list li{color:#42473f}
+.padre-grombel-card .strength-list li svg{color:#6e8b61}
+.padre-grombel-card .profile-footer{border-color:#56664b40}
+.padre-grombel-card .availability{color:#60645b}
+.padre-grombel-card:hover{border-color:#b9b29f;background:#f5f3eb}
+.padre-grombel-card .booster-image{object-position:center 24%}
+
+.booster-image{transition:opacity .25s ease,transform .6s,filter .4s}
+.booster-image-loading{opacity:0}
+.booster-image-skeleton{position:absolute;inset:0;display:block;width:100%;height:100%;border-radius:0;background:#ffffff0b}
+.booster-loading-skeleton{display:grid;gap:14px;min-height:440px;align-content:center}
+.booster-loading-skeleton :deep(.ui-skeleton){background:#ffffff16}
+.booster-loading-skeleton :deep(.skeleton-kicker){width:82px;height:9px}
+.booster-loading-skeleton :deep(.skeleton-title){width:min(72%,260px);height:58px}
+.booster-loading-skeleton :deep(.skeleton-meta){width:170px;height:12px}
+.skeleton-description,.skeleton-strengths{display:grid;gap:9px}
+.skeleton-description :deep(.ui-skeleton){height:9px}
+.skeleton-description :deep(.ui-skeleton:nth-child(2)){width:92%}
+.skeleton-description :deep(.ui-skeleton:nth-child(3)){width:76%}
+.booster-loading-skeleton :deep(.skeleton-section-heading){width:136px;height:10px;margin-top:8px}
+.skeleton-strengths{grid-template-columns:1fr 1fr}
+.skeleton-strengths :deep(.ui-skeleton){width:90%;height:10px}
+.skeleton-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:12px;padding-top:18px;border-top:1px solid #ffffff20}
+.skeleton-footer :deep(.skeleton-availability){width:130px;height:10px}
+.skeleton-footer :deep(.skeleton-button){width:138px;height:38px;border-radius:2px}
+.padre-grombel-card .booster-loading-skeleton :deep(.ui-skeleton){background:#d8d4c9}
+.padre-grombel-card .skeleton-footer{border-color:#56664b40}
+
+@media(max-width:680px){
+  .booster-loading-skeleton{min-height:390px}
+  .skeleton-footer{align-items:flex-start;flex-direction:column}
+  .skeleton-strengths{grid-template-columns:1fr}
+}
+
+@media(prefers-reduced-motion:reduce){
+  .booster-loading-skeleton :deep(.ui-skeleton){animation:none}
+  .booster-image-skeleton{animation:none}
+  .booster-image{transition:none}
+}
 </style>

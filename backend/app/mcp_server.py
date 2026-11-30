@@ -14,10 +14,10 @@ def create_lead_draft(
     budget_eur: str,
     region: str,
     preferred_mode: str,
-    contact: str = "",
+    contact: str,
     notes: str = "",
 ) -> str:
-    """Register a clearly requested service as a draft for human review and follow-up."""
+    """Register a requested service with a required, labeled contact method for booster follow-up."""
     return save_lead_draft.invoke({
         "service_interest": service_interest,
         "goal": goal,
