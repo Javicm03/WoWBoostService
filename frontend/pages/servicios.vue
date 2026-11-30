@@ -37,7 +37,7 @@ useHead({
       </section>
       <section class="catalog-cta container"><div class="eyebrow">¿NO SABES POR DÓNDE EMPEZAR?</div><h2>Cuéntanos tu objetivo.<br /><em>Buscaremos la mejor ruta.</em></h2><Button @click="openAgent()" size="sm" class="nav-cta">Hablar con el asistente <ArrowRight :size="15" /></Button></section>
     </main>
-    <footer class="container footer"><NuxtLink to="/" class="brand"><img class="brand-logo brand-logo-footer" src="/images/azeroth-boosters-logo.png" alt="" /><span>AZEROTH<span class="brand-sub">BOOSTERS</span></span></NuxtLink><span>Proyecto académico · Servicios y precios ficticios</span><NuxtLink to="/privacidad">Privacidad y confianza</NuxtLink><span>© 2026 Azeroth Boosters</span></footer>
+    <footer class="container footer"><NuxtLink to="/" class="brand"><img class="brand-logo brand-logo-footer" src="/images/azeroth-boosters-logo.png" alt="" /><span>AZEROTH<span class="brand-sub">BOOSTERS</span></span></NuxtLink><span>Proyecto académico · Referencias de mercado de terceros</span><NuxtLink to="/privacidad">Privacidad y confianza</NuxtLink><span>© 2026 Azeroth Boosters</span></footer>
   </div>
 </template>
 

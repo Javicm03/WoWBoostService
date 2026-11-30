@@ -42,7 +42,7 @@ const services = [
       <section class="final-cta container"><div class="eyebrow">¿LISTO PARA EL SIGUIENTE PASO?</div><h2>Cuéntanos tu objetivo.<br><em>El resto lo vemos juntos.</em></h2><Button @click="openAgent()">Empezar ahora <MessageCircle :size="17" /></Button></section>
     </main>
 
-    <footer class="container footer"><a href="#inicio" class="brand"><img class="brand-logo brand-logo-footer" src="/images/azeroth-boosters-logo.png" alt="" /><span>AZEROTH<span class="brand-sub">BOOSTERS</span></span></a><span>Proyecto académico · Servicios y precios ficticios</span><NuxtLink to="/privacidad">Privacidad y confianza</NuxtLink><span>© 2026 Azeroth Boosters</span></footer>
+    <footer class="container footer"><a href="#inicio" class="brand"><img class="brand-logo brand-logo-footer" src="/images/azeroth-boosters-logo.png" alt="" /><span>AZEROTH<span class="brand-sub">BOOSTERS</span></span></a><span>Proyecto académico · Referencias de mercado de terceros</span><NuxtLink to="/privacidad">Privacidad y confianza</NuxtLink><span>© 2026 Azeroth Boosters</span></footer>
 
 
   </div>

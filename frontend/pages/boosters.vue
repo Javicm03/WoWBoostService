@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CheckboxIndicator, CheckboxRoot } from 'reka-ui'
-import { ArrowRight, Check, ShieldCheck, Sparkles, Swords, X } from 'lucide-vue-next'
+import { ArrowRight, Check, Sparkles, Swords, X } from 'lucide-vue-next'
 import UiSkeleton from '~/components/ui/UiSkeleton.vue'
 
 const { openAgent } = useAgentChat()
@@ -184,7 +184,7 @@ async function submitBoostRequest() {
            <div class="booster-image-wrap">
              <img class="booster-image" :class="{ 'booster-image-loading': !isBoosterLoaded(booster.name) }" :src="booster.image" :alt="booster.alt" :data-booster-name="booster.name" loading="lazy" decoding="async" @load="markBoosterImageLoaded(booster.name)" @error="markBoosterImageLoaded(booster.name)" />
              <UiSkeleton v-if="!isBoosterLoaded(booster.name)" class="booster-image-skeleton" />
-             <span class="faction-badge"><ShieldCheck :size="15" /> {{ booster.faction }}</span>
+             <span class="faction-badge"><img class="faction-crest" src="/images/alliance-crest.png" alt="" aria-hidden="true" /> {{ booster.faction }}</span>
            </div>
            <div class="booster-info" :aria-busy="!isBoosterLoaded(booster.name)">
              <div v-if="!isBoosterLoaded(booster.name)" class="booster-loading-skeleton" role="status" :aria-label="`Cargando ficha de ${booster.name}`">
@@ -210,7 +210,7 @@ async function submitBoostRequest() {
              <template v-else>
                <div class="profile-kicker"><span class="online-dot" />{{ booster.classLabel }}</div>
                <h3>{{ booster.name }}</h3>
-               <p class="class-line"><Swords :size="16" /> {{ booster.identity }} <span /> {{ booster.faction }}</p>
+               <p class="class-line"><Swords :size="16" /> {{ booster.identity }} <span /> <span class="faction-name">{{ booster.faction }}</span></p>
                <p class="booster-description">{{ booster.description }}</p>
                <div class="expertise-heading"><Sparkles :size="15" /> ESPECIALIDADES</div>
                <ul class="strength-list">
@@ -233,7 +233,7 @@ async function submitBoostRequest() {
         <img class="brand-logo brand-logo-footer" src="/images/azeroth-boosters-logo.png" alt="" />
         <span>AZEROTH<span class="brand-sub">BOOSTERS</span></span>
       </NuxtLink>
-      <span>Proyecto académico · Servicios y precios ficticios</span>
+      <span>Proyecto académico · Referencias de mercado de terceros</span>
       <NuxtLink to="/privacidad">Privacidad y confianza</NuxtLink>
       <span>© 2026 Azeroth Boosters</span>
     </footer>
@@ -337,4 +337,8 @@ async function submitBoostRequest() {
   .booster-image-skeleton{animation:none}
   .booster-image{transition:none}
 }
+.faction-crest{width:22px;height:22px;flex:none;object-fit:contain}
+.faction-badge{border-color:#68b4ff;color:#68b4ff}
+.uthred-card .faction-badge{border-color:#68b4ff;color:#68b4ff}
+.faction-name{color:#68b4ff}
 </style>

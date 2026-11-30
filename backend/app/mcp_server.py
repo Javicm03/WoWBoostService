@@ -17,7 +17,7 @@ def create_lead_draft(
     contact: str,
     notes: str = "",
 ) -> str:
-    """Register a requested service with a required, labeled contact method for booster follow-up."""
+    """Register a non-binding service request for human review; this does not confirm a transaction."""
     return save_lead_draft.invoke({
         "service_interest": service_interest,
         "goal": goal,

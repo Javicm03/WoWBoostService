@@ -136,7 +136,7 @@ Gracias por confiar en Azeroth Boosters.
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#211f1a;border:1px solid #715d35"><tr><td style="padding:18px 20px"><div style="color:#d3ab6d;font-size:11px;font-weight:bold;letter-spacing:2px">TU CONSULTA</div><div style="margin-top:8px;color:#f3d27e;font-family:Georgia,serif;font-size:21px">{service}</div><div style="margin-top:8px;color:#aaa99e;font-size:13px">Booster solicitado: {booster}<br>Referencia: {request_id}</div></td></tr></table>
 <div style="margin-top:24px;padding:14px 16px;border-left:3px solid #526b5d;background:#111713;color:#bfcbb9;font-size:13px;line-height:1.7">Este correo confirma únicamente la recepción. El precio, la disponibilidad y cualquier reserva quedan pendientes de confirmación.</div>
 <p style="margin:25px 0 0;color:#9fa99c;font-size:13px;line-height:1.7">Gracias por confiar en Azeroth Boosters.</p></td></tr>
-<tr><td style="padding:18px 30px;border-top:1px solid #344233;color:#839080;font-size:11px">Azeroth Boosters · Proyecto académico · Servicios y precios ficticios</td></tr>
+<tr><td style="padding:18px 30px;border-top:1px solid #344233;color:#839080;font-size:11px">Azeroth Boosters · Proyecto académico · Referencias de mercado de terceros</td></tr>
 </table></td></tr></table></body></html>""", subtype="html")
     return message
 
