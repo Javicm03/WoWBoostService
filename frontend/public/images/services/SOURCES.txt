@@ -1,0 +1,16 @@
+Fuentes de las imágenes del catálogo de servicios
+==================================================
+
+Las imágenes se guardan localmente para que el catálogo no dependa de terceros al cargar. Son capturas e imágenes de World of Warcraft publicadas por sus respectivas fuentes; se usan aquí como material ilustrativo para un prototipo académico.
+
+- pvp.jpg — https://wow-screenshots.com/upl/img/full_1361805222.181820.jpg
+- raids.jpg — https://images.cgames.de/images/gamestar/4/world-of-warcraft-classic_6062229.jpg (GameStar)
+- dungeons.jpg — https://www.videogamer.com/wp-content/uploads/Screenshot-2024-04-30-at-22.55.21.png (VideoGamer)
+- leveling.jpg — https://www.joanasworld.com/images/JubeiThos.jpg (Joana's World)
+- gold.jpg — https://cdn.mmogah.com/Public/news/WotLK%20gold%20making-1.jpg (MMOGAH)
+- professions.webp — https://cdn.gameboost.com/cms-uploads/images/2025-05-20/2fc03629-f5fc-4d3e-b87d-2b3824f0eac6.webp (GameBoost)
+- insanity-gear.png — Captura de Insanity proporcionada por el usuario.
+- reputation.jpg — https://pbs.twimg.com/media/HLQntFnWgAAqe-p.jpg
+- mount.jpg — https://wow.zamimg.com/uploads/screenshots/normal/390089-reins-of-the-raven-lord.jpg (Wowhead / Wowhead CDN)
+- quests.png — https://cdn-ak.f.st-hatena.com/images/fotolife/a/apicode/20190910/20190910222152.png
+- other.jpg — https://main.judgehype.com/images/news-bases/2024/397353-1704969356.webp (JudgeHype)

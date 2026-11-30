@@ -1,0 +1,37 @@
+services:
+  mcp:
+    build:
+      context: ./backend
+    env_file:
+      - .env
+    environment:
+      MCP_TRANSPORT: http
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: 8001
+    command: ["python", "-m", "app.mcp_server"]
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./backend/data:/app/data
+  api:
+    build:
+      context: ./backend
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    environment:
+      MCP_SERVER_URL: http://mcp:8001/mcp
+    volumes:
+      - ./backend/data:/app/data
+    depends_on:
+      - mcp
+  web:
+    build:
+      context: ./frontend
+      args:
+        NUXT_PUBLIC_API_BASE: http://localhost:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api

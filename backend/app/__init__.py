@@ -1,0 +1,1 @@
+"""Azeroth Boosters API package."""
