@@ -30,7 +30,7 @@ class BoosterContactRequest(BaseModel):
     email: str = Field(min_length=6, max_length=254, pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
     service: str = Field(min_length=2, max_length=80)
     details: str = Field(default="", max_length=1200)
-    booster: Literal["Insanity", "Uthred", "Knario", "Padre Grombel"] = "Insanity"
+    booster: Literal["Insanity", "Uthred", "Knario", "Padre Grombel", "January"] = "Insanity"
     data_sharing_consent: bool
 
 

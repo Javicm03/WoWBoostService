@@ -108,6 +108,18 @@ const boosters = [
     description: 'Roleplayer experto, lleva la palabra del Señor por Azeroth. Ofrece servicios a un precio más económico; los resultados pueden variar y no se garantiza que cada encargo salga a la perfección. No puede hacer dps, solo puede curar llevando la rama sagrado a su máximo potencial.',
     strengths: ['Roleplay y narración en Azeroth', 'Sacerdote en la rama Sagrado', 'Servicios a precio más económico'],
   },
+  {
+    name: 'January',
+    cardClass: 'january-card',
+    image: '/team/january.jpeg',
+    alt: 'January, paladín no-muerto de la Horda',
+    faction: 'HORDA',
+    classLabel: 'PALADÍN',
+    identity: 'No-Muerto',
+    availability: 'Disponible para nuevas aventuras',
+    description: 'Experto en tanquear todo tipo de mazmorras y con buen conocimiento de WoW Hardcore. No le interesa perseguir parses en raids: prefiere ayudar a sus amigos y disfrutar del juego en grupo. Ofrece precios económicos para que más gente pueda aventurarse por Azeroth.',
+    strengths: ['Experto tanqueando todo tipo de mazmorras', 'Buen conocimiento de WoW Hardcore', 'Le encanta ayudar a sus amigos'],
+  },
 ]
 
 async function submitBoostRequest() {
@@ -184,7 +196,7 @@ async function submitBoostRequest() {
            <div class="booster-image-wrap">
              <img class="booster-image" :class="{ 'booster-image-loading': !isBoosterLoaded(booster.name) }" :src="booster.image" :alt="booster.alt" :data-booster-name="booster.name" loading="lazy" decoding="async" @load="markBoosterImageLoaded(booster.name)" @error="markBoosterImageLoaded(booster.name)" />
              <UiSkeleton v-if="!isBoosterLoaded(booster.name)" class="booster-image-skeleton" />
-             <span class="faction-badge"><img class="faction-crest" src="/images/alliance-crest.png" alt="" aria-hidden="true" /> {{ booster.faction }}</span>
+             <span class="faction-badge"><img class="faction-crest" :src="booster.faction === 'HORDA' ? '/images/horde-crest.png' : '/images/alliance-crest.png'" alt="" aria-hidden="true" /> {{ booster.faction }}</span>
            </div>
            <div class="booster-info" :aria-busy="!isBoosterLoaded(booster.name)">
              <div v-if="!isBoosterLoaded(booster.name)" class="booster-loading-skeleton" role="status" :aria-label="`Cargando ficha de ${booster.name}`">
@@ -338,7 +350,22 @@ async function submitBoostRequest() {
   .booster-image{transition:none}
 }
 .faction-crest{width:22px;height:22px;flex:none;object-fit:contain}
+.class-line .faction-name{width:auto;height:auto;flex:none;border-radius:0;background:none;white-space:nowrap}
 .faction-badge{border-color:#68b4ff;color:#68b4ff}
 .uthred-card .faction-badge{border-color:#68b4ff;color:#68b4ff}
 .faction-name{color:#68b4ff}
+.january-card{border-color:#bd6d91;background:#261820}
+.january-card .booster-info{background:linear-gradient(135deg,#261820,#39202e)}
+.january-card .profile-kicker,.january-card .expertise-heading{color:#f09abb}
+.january-card .class-line,.january-card .class-line svg,.january-card .strength-list li svg{color:#e987ad}
+.january-card .class-line .faction-name{color:#e53e4f}
+.january-card .faction-badge{border-color:#e53e4f;color:#e53e4f}
+.january-card .strength-list li{color:#f0dce5}
+.january-card .profile-footer{border-color:#bd6d9166}
+.january-card .availability{color:#d9b6c5}
+.january-card:hover{border-color:#f09abb;background:#321d2a}
+.january-card .booster-loading-skeleton :deep(.ui-skeleton){background:#f09abb2b}
+.january-card .skeleton-footer{border-color:#bd6d9166}
+.january-card .booster-image{object-position:center top;transform:scale(1.12);transform-origin:center top}
+.january-card:hover .booster-image{transform:scale(1.15)}
 </style>

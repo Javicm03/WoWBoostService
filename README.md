@@ -1,92 +1,120 @@
 # Azeroth Boosters
 
-Prototipo académico de un agente conversacional para una empresa ficticia de servicios de World of Warcraft Forever. Azeroth Boosters recoge el objetivo del jugador, presupuesto, región y modalidad preferida, consulta documentación interna (RAG) y prepara una solicitud en `data/leads.jsonl` para revisión humana.
+Prototipo académico para **WoW Forever**. Reúne un catálogo de servicios, perfiles de boosters y un asistente conversacional que ayuda a preparar solicitudes para revisión humana.
 
-> Catálogo, precios y empresa son ficticios. El agente no acepta pagos, no reserva sesiones y no ejecuta compras. El fichero local es una bandeja de borradores, no un CRM de producción. Tras crear un borrador, el agente pide permiso explícito antes de resumir la conversación y enviarla al correo interno configurado.
+> La empresa y los servicios son ficticios. Los precios que aparecen en la documentación son referencias públicas de terceros, no tarifas propias. La aplicación no cobra, no reserva servicios ni necesita acceso a la cuenta del jugador.
 
-## Arquitectura
+## Qué incluye
+
+- **Inicio (`/`)**: presentación, servicios destacados y acceso al asistente.
+- **Servicios (`/servicios`)**: catálogo visual de servicios y acceso al chat para consultar cada opción.
+- **Boosters (`/boosters`)**: perfiles del equipo y formulario para enviar una consulta por correo.
+- **Privacidad (`/privacidad`)**: información sobre el uso de datos del prototipo.
+- **Asistente**: conversa en lenguaje natural, consulta documentación local y recopila objetivo, presupuesto, región, modalidad y contacto. Cuando la solicitud está clara, deja un borrador para revisión humana. Solo envía un resumen por correo al equipo si el usuario lo autoriza expresamente.
+
+El formulario de contacto de un booster es un flujo separado: envía la consulta al correo del equipo y, si el servidor de correo lo permite, una confirmación al cliente. No crea una reserva ni confirma precio o disponibilidad.
+
+## Cómo funciona
 
 ```mermaid
 flowchart LR
-  U[Cliente] --> N[Nuxt 3 + shadcn-vue]
-  N -->|POST /api/chat| F[FastAPI]
-  F --> A[DeepAgents]
-  A --> R[Retriever local: documentación Markdown]
-  A <--> M[MCP server FastMCP]
-  M --> T[Herramienta: guardar solicitud como borrador]
-  T --> J[(data/leads.jsonl)]
-  A -. trazas .-> L[Langfuse]
-  S[Skill: skills/customer-intake/SKILL.md] --> A
-  F --> O[OpenRouter]
+  B[Navegador] --> W[Nuxt 3]
+  W -->|/api/chat y /api/boosters/contact| A[FastAPI]
+  A --> G[DeepAgents]
+  G --> O[OpenRouter]
+  G --> R[RAG local: Markdown + TF-IDF]
+  G <-->|Streamable HTTP| M[Servidor MCP FastMCP]
+  M --> D[Borradores JSONL]
+  A --> S[Correo SMTP]
+  G -. opcional .-> L[Langfuse]
 ```
 
-El navegador se sirve desde `frontend`; FastAPI corre en `backend`. Langfuse es opcional y el agente funciona sin sus claves. El proveedor OpenRouter requiere `OPENROUTER_API_KEY`.
+La API principal es FastAPI. Para el chat, DeepAgents utiliza OpenRouter y consulta la documentación Markdown de `backend/data/company` mediante recuperación léxica TF-IDF. El servidor MCP expone `create_lead_draft`, que guarda solicitudes no vinculantes en `backend/data/leads.jsonl`. Langfuse es opcional.
 
-## Inicio local
+## Requisitos
 
-1. Copia `.env.example` como `.env` en la raíz . No compartas ni subas `.env`.
-2. En un terminal, inicia el servidor MCP desde `backend` (Python 3.11+):
+- Python 3.11 o posterior.
+- Node.js 20 o posterior y npm.
+- Una clave de OpenRouter para las respuestas del asistente.
+
+## Configuración y arranque local (Windows / PowerShell)
+
+1. Desde la raíz del proyecto, crea el archivo de entorno y configura como mínimo `OPENROUTER_API_KEY`:
 
    ```powershell
-   cd backend
-   py -m venv .venv
+   Copy-Item .env.example .env
+   notepad .env
+   ```
+
+   No compartas ni subas `.env`.
+
+2. Crea el entorno virtual del backend e instala sus dependencias:
+
+   ```powershell
+   py -3.11 -m venv backend\.venv
+   .\backend\.venv\Scripts\Activate.ps1
+   python -m pip install -r backend\requirements.txt
+   ```
+
+3. Mantén tres terminales abiertas:
+
+   **Terminal 1 — servidor MCP**, desde la raíz:
+
+   ```powershell
+   Set-Location backend
    .\.venv\Scripts\Activate.ps1
-   pip install -r requirements.txt
-   $env:MCP_TRANSPORT='http'
+   $env:MCP_TRANSPORT = "http"
    python -m app.mcp_server
    ```
 
-3. En otro terminal, inicia la API:
+   **Terminal 2 — API**, desde la raíz:
 
    ```powershell
-   cd backend
-   py -m venv .venv
+   Set-Location backend
    .\.venv\Scripts\Activate.ps1
-   pip install -r requirements.txt
    uvicorn app.main:app --reload --port 8000
    ```
 
-4. Frontend (Node 20+):
+   **Terminal 3 — frontend**, desde la raíz:
 
    ```powershell
-   cd frontend
+   Set-Location frontend
    npm install
    npm run dev
    ```
 
-5. Abre `http://localhost:3000`. La API está en `http://localhost:8000/docs`.
+4. Abre <http://localhost:3000>. La documentación de la API está en <http://localhost:8000/docs> y su comprobación de estado en <http://localhost:8000/api/health>.
 
-No abras `http://0.0.0.0:8001/mcp` en el navegador: `0.0.0.0` es una dirección de escucha del servidor MCP y `/mcp` es un endpoint para comunicación entre servicios, no la página web. Para usar la interfaz abre `http://localhost:3000` y mantén activos los terminales de MCP, API y frontend.
+El frontend lee `NUXT_PUBLIC_API_BASE` de `frontend/.env` (valor predeterminado: `http://127.0.0.1:8000`). El backend lee `.env` desde la raíz. Con `MCP_TRANSPORT=http`, como en el comando anterior, el servidor MCP escucha por defecto en `127.0.0.1:8001`; la API se conecta a `MCP_SERVER_URL`, cuyo valor predeterminado es `http://localhost:8001/mcp`. El endpoint MCP es para comunicación entre servicios, no una página web.
 
-### Solicitudes por correo a un booster
+### Otras variables de entorno
 
-En la página de Boosters, `Solicitar un boost` abre un formulario. Al enviarlo, FastAPI genera un correo profesional adaptado al servicio en formatos HTML y texto para `BOOSTER_CONTACT_EMAIL`, establece el correo del cliente como `Reply-To` y envía una confirmación independiente al cliente. El correo de confirmación solo acredita la recepción de la solicitud: no confirma precio, disponibilidad, reserva ni contratación. El envío utiliza Gmail SMTP: configura `BOOSTER_CONTACT_EMAIL`, `SMTP_USERNAME` (tu Gmail), `SMTP_PASSWORD` (contraseña de aplicación) y, opcionalmente, `SMTP_FROM_EMAIL`. Gmail requiere verificación en dos pasos para crear una contraseña de aplicación. El endpoint no guarda ni envía datos de cliente a Langfuse. El resumen del chat usa `OPENROUTER_SUMMARY_MODEL` y solo se envía a `BOOSTER_CONTACT_EMAIL` tras una aceptación explícita. Sin una configuración válida, la solicitud queda guardada y el agente permite reintentarlo, pero no afirma que se envió.
+- **Correo**: para habilitar el formulario de boosters y el envío consentido de resúmenes del chat, configura `BOOSTER_CONTACT_EMAIL`, `SMTP_USERNAME` y `SMTP_PASSWORD`. El ejemplo está preparado para Gmail SMTP; usa una contraseña de aplicación y, si procede, activa la verificación en dos pasos. `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM_EMAIL` y `SMTP_USE_SSL` permiten ajustar el envío.
+- **Langfuse (opcional)**: define `LANGFUSE_PUBLIC_KEY` y `LANGFUSE_SECRET_KEY`; también puedes ajustar `LANGFUSE_BASE_URL` y `LANGFUSE_TRACING_ENVIRONMENT`. Sin las claves, la observabilidad queda desactivada.
+- **Modelo de resumen (opcional)**: `OPENROUTER_SUMMARY_MODEL`, `OPENROUTER_SUMMARY_API_KEY` y `OPENROUTER_SUMMARY_BASE_URL` permiten configurar un modelo separado para los resúmenes enviados con consentimiento.
+- **Conexiones**: `FRONTEND_ORIGIN` y `MCP_SERVER_URL` permiten cambiar los valores locales predeterminados.
 
-También puedes ejecutar los tres servicios con Docker desde la raíz: `docker compose up --build`.
+## Rutas y datos
 
-Para observar trazas crea un proyecto en Langfuse y completa `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` y `LANGFUSE_BASE_URL` en `.env`. `LANGFUSE_TRACING_ENVIRONMENT` separa entornos (por defecto `development`). El tracing se desactiva si faltan las claves. El backend usa el SDK Langfuse Python v5; para una instancia autohospedada, el SDK v5 requiere Langfuse Server v4.59 o posterior.
+- `GET /api/health`: estado de la API y configuración del modelo/observabilidad.
+- `POST /api/chat`: conversación con el asistente y, con consentimiento explícito, envío del resumen al equipo.
+- `POST /api/boosters/contact`: envío de una consulta de contacto por correo.
+- `GET /docs`: documentación interactiva de FastAPI.
+- `backend/data/leads.jsonl`: borradores del chat pendientes de revisión humana. Se crea al registrar el primer borrador; puede contener datos de contacto.
+- `localStorage` del navegador: historial de conversaciones de chat en ese navegador.
 
-### Servidor MCP
+El formulario de contacto de boosters no guarda la solicitud en `leads.jsonl`; la envía por correo. El registro JSONL es local y no es una base de datos multiusuario ni un CRM de producción. Para demostraciones, usa datos ficticios.
 
-La API principal conecta DeepAgents al servidor FastMCP mediante el adaptador MCP de LangChain por HTTP. La herramienta `create_lead_draft` se descubre por protocolo y escribe el borrador. En desarrollo manual, mantenlo activo en un terminal junto a FastAPI y Nuxt.
+## Estructura del proyecto
 
-## Seguridad y revisión humana
+- `backend/app`: API, agente, recuperación documental, servidor MCP, correo y esquemas.
+- `backend/data/company`: documentos Markdown de servicios y políticas consultados por el RAG.
+- `backend/skills/customer-intake`: instrucciones del agente para recopilar solicitudes.
+- `frontend/pages`: páginas de inicio, servicios, boosters y privacidad.
+- `frontend/components` y `frontend/composables`: interfaz compartida, chat e historial.
+- `docs/memoria.md`: memoria técnica y académica.
+- `docs/despliegue-y-demo.md`: notas de despliegue y guion de demostración.
 
-- Se piden solo datos de contacto opcionales y necesarios para continuar la conversación; no pedir contraseña, código de autenticación ni token del juego.
-- El modelo puede proponer una opción, pero no confirmar precio, disponibilidad ni compra.
-- Guardar un borrador no envía un mensaje automáticamente. Una persona del equipo revisa el registro y realiza el seguimiento por el contacto que haya dejado el cliente.
-- Cuando el cliente expresa que quiere solicitar un servicio y están claros los datos básicos, el agente registra un borrador para revisión humana sin pedir una segunda confirmación de guardado.
-- Los precios en `backend/data/company/services.md` son orientativos y ficticios.
-- En despliegue real añade autenticación, límites de petición, gestión y borrado de datos, almacenamiento seguro, consentimiento y protección contra abuso.
+## Limitaciones
 
-## Estructura
-
-- `backend/app`: API, agente, RAG y servidor MCP.
-- `backend/data/company`: catálogo y políticas que consulta el RAG.
-- `backend/skills/customer-intake/SKILL.md`: instrucciones reutilizables para la tarea de captación.
-- `frontend`: interfaz Nuxt con componentes estilo shadcn-vue.
-- `docs/memoria.md`: memoria académica, NLP, decisiones humanas y evaluación propuesta.
-
-## Limitaciones del prototipo
-
-La recuperación usa similitud léxica TF-IDF local, adecuada para una demo pequeña y sin claves de embeddings. No es una evaluación semántica robusta. La persistencia es JSONL local y está pensada solo para ejecución individual. Si el SDK de DeepAgents o el proveedor cambia, revisa las versiones fijadas en `backend/requirements.txt` y la configuración del modelo.
+La recuperación TF-IDF es léxica y está pensada para el pequeño catálogo de esta demo; puede no encontrar bien sinónimos o consultas complejas. Los borradores se almacenan en un archivo local. Precio, disponibilidad y cualquier reserva requieren confirmación humana. Antes de usar el sistema con datos reales o desplegarlo públicamente, hacen falta controles de acceso, límites de uso, una política de retención y almacenamiento persistente adecuado.

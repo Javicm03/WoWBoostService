@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <title>Arquitectura de Azeroth Boosters</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=DM+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    :root {
+      color-scheme: dark;
+      --paper: #101613;
+      --paper-2: #161c18;
+      --ink: #e8e1d2;
+      --muted: #c0c6b8;
+      --soft: #aab8a7;
+      --rule: rgba(232, 225, 210, .16);
+      --zone-fill: rgba(232, 225, 210, .02);
+      --zone-stroke: rgba(232, 225, 210, .13);
+      --node-stroke: rgba(232, 225, 210, .26);
+      --accent: #d2ab6b;
+      --accent-wash: rgba(210, 171, 107, .08);
+      --link: #91a483;
+      --button-ink: #101613;
+      --font-sans: 'DM Sans', system-ui, sans-serif;
+      --font-serif: 'Cormorant Garamond', Georgia, serif;
+      --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+
+    :root:has(#theme-toggle:checked) {
+      color-scheme: light;
+      --paper: #e8e1d2;
+      --paper-2: #f2ecdd;
+      --ink: #101613;
+      --muted: #49574c;
+      --soft: #536556;
+      --rule: rgba(16, 22, 19, .16);
+      --zone-fill: rgba(16, 22, 19, .02);
+      --zone-stroke: rgba(16, 22, 19, .15);
+      --node-stroke: rgba(16, 22, 19, .28);
+      --accent: #795a23;
+      --accent-wash: rgba(121, 90, 35, .08);
+      --link: #3f5947;
+      --button-ink: #fff8e9;
+    }
+
+    html { min-width: 320px; background: var(--paper); }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 40px 24px;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      transition: background-color .18s ease, color .18s ease;
+    }
+
+    .frame { width: min(1120px, 100%); margin: 0 auto; }
+    .header-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 20px;
+    }
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 8px;
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 8px;
+      font-weight: 500;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+    .eyebrow::before {
+      width: 24px;
+      height: 1px;
+      background: var(--accent);
+      content: "";
+    }
+    h1 {
+      margin: 0;
+      color: var(--ink);
+      font-family: var(--font-serif);
+      font-size: clamp(26px, 2.6vw, 32px);
+      font-weight: 500;
+      letter-spacing: -.02em;
+      line-height: 1.08;
+    }
+    .intro {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .theme-control {
+      position: relative;
+      display: inline-flex;
+      flex: none;
+      align-items: center;
+      gap: 12px;
+      min-height: 40px;
+      margin-top: 4px;
+      padding: 0 14px;
+      border: 1px solid var(--accent);
+      border-radius: 2px;
+      background: var(--accent);
+      color: var(--button-ink);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      transition: background-color .18s ease, color .18s ease;
+    }
+    .theme-control:focus-within {
+      outline: 2px solid var(--link);
+      outline-offset: 4px;
+    }
+    .theme-control input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      clip-path: inset(50%);
+    }
+    .action-dark { display: none; }
+    .theme-control input:checked ~ .action-light { display: none; }
+    .theme-control input:checked ~ .action-dark { display: inline; }
+    .switch-track {
+      display: inline-flex;
+      width: 28px;
+      height: 16px;
+      align-items: center;
+      padding: 2px;
+      border: 1px solid currentColor;
+      border-radius: 10px;
+    }
+    .switch-knob {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: currentColor;
+      transition: transform .18s ease;
+    }
+    .theme-control input:checked ~ .switch-track .switch-knob { transform: translateX(12px); }
+
+    .diagram-container {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--rule);
+      background: var(--paper);
+    }
+    svg { display: block; width: 100%; min-width: 960px; }
+    .note {
+      margin: 14px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .note code {
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    @media (max-width: 640px) {
+      body { padding: 28px 16px; }
+      .header-row { flex-direction: column; gap: 16px; }
+      .theme-control { margin-top: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+    @media print {
+      body { padding: 0; }
+      .diagram-container { overflow-x: visible; border: 0; }
+      svg { min-width: 0; }
+      .theme-control { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="frame">
+    <header class="header-row">
+      <div>
+        <p class="eyebrow">WoW Forever · vista del sistema</p>
+        <h1>Arquitectura de Azeroth Boosters</h1>
+        <p class="intro">Del catálogo y el chat a una solicitud revisada por el equipo.</p>
+      </div>
+      <label class="theme-control">
+        <input id="theme-toggle" type="checkbox" role="switch" aria-label="Cambiar entre modo claro y oscuro">
+        <span class="action-light">Modo claro</span>
+        <span class="action-dark">Modo oscuro</span>
+        <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+      </label>
+    </header>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="diagrama-proyecto-title diagrama-proyecto-desc">
+        <title id="diagrama-proyecto-title">Arquitectura de Azeroth Boosters</title>
+        <desc id="diagrama-proyecto-desc">Nuxt envía solicitudes a FastAPI, que coordina el agente, la recuperación local, las herramientas MCP, el correo y la observabilidad opcional.</desc>
+        <defs>
+          <marker id="diagrama-proyecto-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="var(--muted)"/>
+          </marker>
+          <marker id="diagrama-proyecto-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="var(--accent)"/>
+          </marker>
+          <marker id="diagrama-proyecto-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="var(--link)"/>
+          </marker>
+        </defs>
+
+        <rect width="960" height="600" fill="var(--paper)"/>
+
+        <g aria-hidden="true">
+          <rect x="40" y="72" width="208" height="352" rx="8" fill="var(--zone-fill)" stroke="var(--zone-stroke)" stroke-width="1"/>
+          <rect x="104" y="76" width="80" height="14" rx="2" fill="var(--paper)"/>
+          <text x="144" y="87" fill="var(--soft)" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="1.1">FRONTEND</text>
+
+          <rect x="268" y="72" width="412" height="352" rx="8" fill="var(--zone-fill)" stroke="var(--zone-stroke)" stroke-width="1"/>
+          <rect x="442" y="76" width="64" height="14" rx="2" fill="var(--paper)"/>
+          <text x="474" y="87" fill="var(--soft)" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="1.1">BACKEND</text>
+
+          <rect x="720" y="72" width="200" height="352" rx="8" fill="var(--zone-fill)" stroke="var(--zone-stroke)" stroke-width="1"/>
+          <rect x="762" y="76" width="116" height="14" rx="2" fill="var(--paper)"/>
+          <text x="820" y="87" fill="var(--soft)" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="1.1">DATOS / SERVICIOS</text>
+        </g>
+
+        <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="144" y1="198" x2="144" y2="272" stroke="var(--link)" stroke-width="1.2" marker-end="url(#diagrama-proyecto-arrow-link)"/>
+          <path d="M 224,307 H 252 V 171 Q 252,163 260,163 H 292" stroke="var(--accent)" stroke-width="1.4" marker-end="url(#diagrama-proyecto-arrow-accent)"/>
+          <line x1="456" y1="163" x2="492" y2="163" stroke="var(--link)" stroke-width="1.2" marker-end="url(#diagrama-proyecto-arrow-link)"/>
+          <line x1="374" y1="198" x2="374" y2="272" stroke="var(--muted)" stroke-width="1.2" marker-end="url(#diagrama-proyecto-arrow)"/>
+          <path d="M 424,198 V 220 Q 424,228 432,228 H 558 Q 566,228 566,236 V 272" stroke="var(--muted)" stroke-width="1.2" marker-end="url(#diagrama-proyecto-arrow)"/>
+          <path d="M 656,307 H 684 Q 692,307 692,299 V 220 Q 692,212 700,212 H 812 Q 820,212 820,204 V 198" stroke="var(--muted)" stroke-width="1.2" marker-end="url(#diagrama-proyecto-arrow)"/>
+          <path d="M 144,342 V 444 Q 144,452 152,452 H 696 Q 704,452 704,444 V 291 Q 704,283 712,283 H 740" stroke="var(--link)" stroke-width="1.2" marker-end="url(#diagrama-proyecto-arrow-link)"/>
+          <path d="M 374,128 V 108 Q 374,100 382,100 H 904 Q 912,100 912,108 V 366 Q 912,374 904,374 H 900" stroke="var(--muted)" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#diagrama-proyecto-arrow)"/>
+        </g>
+
+        <g font-family="var(--font-mono)" font-size="8" text-anchor="middle" letter-spacing=".5">
+          <rect x="154" y="228" width="40" height="14" rx="2" fill="var(--paper)"/>
+          <text x="174" y="238" fill="var(--link)">HTTP</text>
+
+          <rect x="202" y="226" width="42" height="14" rx="2" fill="var(--paper)"/>
+          <text x="223" y="236" fill="var(--accent)">CHAT</text>
+
+          <rect x="462" y="141" width="24" height="14" rx="2" fill="var(--paper)"/>
+          <text x="474" y="151" fill="var(--link)">LLM</text>
+
+          <rect x="386" y="226" width="28" height="14" rx="2" fill="var(--paper)"/>
+          <text x="400" y="236" fill="var(--muted)">RAG</text>
+
+          <rect x="484" y="200" width="44" height="14" rx="2" fill="var(--paper)"/>
+          <text x="506" y="210" fill="var(--muted)">TOOLS</text>
+
+          <rect x="628" y="248" width="42" height="14" rx="2" fill="var(--paper)"/>
+          <text x="649" y="258" fill="var(--muted)">DRAFT</text>
+
+          <rect x="400" y="430" width="32" height="14" rx="2" fill="var(--paper)"/>
+          <text x="416" y="440" fill="var(--link)">SMTP</text>
+
+          <rect x="610" y="106" width="66" height="14" rx="2" fill="var(--paper)"/>
+          <text x="643" y="116" fill="var(--muted)">OPCIONAL</text>
+        </g>
+
+        <g>
+          <rect x="64" y="128" width="160" height="70" rx="6" fill="var(--paper-2)" stroke="var(--node-stroke)" stroke-width="1"/>
+          <rect x="72" y="136" width="32" height="12" rx="2" fill="none" stroke="var(--node-stroke)" stroke-width=".8"/>
+          <text x="88" y="145" fill="var(--soft)" font-size="7" font-family="var(--font-mono)" text-anchor="middle" letter-spacing=".6">WEB</text>
+          <text x="144" y="166" fill="var(--ink)" font-size="12" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">Nuxt 3</text>
+          <text x="144" y="184" fill="var(--muted)" font-size="9" font-family="var(--font-mono)" text-anchor="middle">páginas · chat</text>
+
+          <rect x="64" y="272" width="160" height="70" rx="6" fill="var(--paper-2)" stroke="var(--node-stroke)" stroke-width="1"/>
+          <rect x="72" y="280" width="32" height="12" rx="2" fill="none" stroke="var(--node-stroke)" stroke-width=".8"/>
+          <text x="88" y="289" fill="var(--soft)" font-size="7" font-family="var(--font-mono)" text-anchor="middle" letter-spacing=".6">API</text>
+          <text x="144" y="310" fill="var(--ink)" font-size="12" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">FastAPI</text>
+          <text x="144" y="328" fill="var(--muted)" font-size="9" font-family="var(--font-mono)" text-anchor="middle">chat · contacto</text>
+
+          <rect x="292" y="128" width="164" height="70" rx="6" fill="var(--paper-2)" stroke="var(--node-stroke)" stroke-width="1"/>
+          <rect x="300" y="136" width="40" height="12" rx="2" fill="none" stroke="var(--node-stroke)" stroke-width=".8"/>
+          <text x="320" y="145" fill="var(--soft)" font-size="7" font-family="var(--font-mono)" text-anchor="middle" letter-spacing=".6">AGENT</text>
+          <text x="374" y="166" fill="var(--ink)" font-size="12" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">DeepAgents</text>
+          <text x="374" y="184" fill="var(--muted)" font-size="9" font-family="var(--font-mono)" text-anchor="middle">orquestación</text>
+
+          <rect x="492" y="128" width="164" height="70" rx="6" fill="var(--paper-2)" stroke="var(--node-stroke)" stroke-width="1"/>
+          <rect x="500" y="136" width="40" height="12" rx="2" fill="none" stroke="var(--node-stroke)" stroke-width=".8"/>
+          <text x="520" y="145" fill="var(--soft)" font-size="7" font-family="var(--font-mono)" text-anchor="middle" letter-spacing=".6">MODEL</text>
+          <text x="574" y="166" fill="var(--ink)" font-size="12" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">OpenRouter</text>
+          <text x="574" y="184" fill="var(--muted)" font-size="9" font-family="var(--font-mono)" text-anchor="middle">modelo de lenguaje</text>
+
+          <rect x="292" y="272" width="164" height="70" rx="6" fill="var(--paper-2)" stroke="var(--node-stroke)" stroke-width="1"/>
+          <rect x="300" y="280" width="32" height="12" rx="2" fill="none" stroke="var(--node-stroke)" stroke-width=".8"/>
+          <text x="316" y="289" fill="var(--soft)" font-size="7" font-family="var(--font-mono)" text-anchor="middle" letter-spacing=".6">LOCAL</text>
+          <text x="374" y="310" fill="var(--ink)" font-size="12" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">RAG · TF-IDF</text>
+          <text x="374" y="328" fill="var(--muted)" font-size="9" font-family="var(--font-mono)" text-anchor="middle">documentos Markdown</text>
+
+          <rect x="492" y="272" width="164" height="70" rx="6" fill="var(--paper-2)" stroke="var(--node-stroke)" stroke-width="1"/>
+          <rect x="500" y="280" width="32" height="12" rx="2" fill="none" stroke="var(--node-stroke)" stroke-width=".8"/>
+          <text x="516" y="289" fill="var(--soft)" font-size="7" font-family="var(--font-mono)" text-anchor="middle" letter-spacing=".6">MCP</text>
+          <text x="574" y="310" fill="var(--ink)" font-size="12" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">FastMCP</text>
+          <text x="574" y="328" fill="var(--muted)" font-size="9" font-family="var(--font-mono)" text-anchor="middle">create_lead_draft</text>
+
+          <rect x="740" y="128" width="160" height="70" rx="6" fill="var(--accent-wash)" stroke="var(--accent)" stroke-width="1.2"/>
+          <rect x="748" y="136" width="40" height="12" rx="2" fill="none" stroke="var(--accent)" stroke-width=".8"/>
+          <text x="768" y="145" fill="var(--accent)" font-size="7" font-family="var(--font-mono)" text-anchor="middle" letter-spacing=".6">STORE</text>
+          <text x="820" y="166" fill="var(--ink)" font-size="12" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">leads.jsonl</text>
+          <text x="820" y="184" fill="var(--muted)" font-size="9" font-family="var(--font-mono)" text-anchor="middle">borradores del chat</text>
+
+          <rect x="740" y="252" width="160" height="62" rx="6" fill="var(--paper-2)" stroke="var(--node-stroke)" stroke-width="1"/>
+          <rect x="748" y="260" width="40" height="12" rx="2" fill="none" stroke="var(--node-stroke)" stroke-width=".8"/>
+          <text x="768" y="269" fill="var(--soft)" font-size="7" font-family="var(--font-mono)" text-anchor="middle" letter-spacing=".6">EMAIL</text>
+          <text x="820" y="289" fill="var(--ink)" font-size="12" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">Correo SMTP</text>
+          <text x="820" y="304" fill="var(--muted)" font-size="9" font-family="var(--font-mono)" text-anchor="middle">formulario + resumen</text>
+
+          <rect x="740" y="344" width="160" height="58" rx="6" fill="var(--paper-2)" stroke="var(--node-stroke)" stroke-width="1" stroke-dasharray="4,3"/>
+          <rect x="748" y="352" width="40" height="12" rx="2" fill="none" stroke="var(--node-stroke)" stroke-width=".8"/>
+          <text x="768" y="361" fill="var(--soft)" font-size="7" font-family="var(--font-mono)" text-anchor="middle" letter-spacing=".6">TRACE</text>
+          <text x="820" y="381" fill="var(--ink)" font-size="12" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">Langfuse</text>
+          <text x="820" y="395" fill="var(--muted)" font-size="9" font-family="var(--font-mono)" text-anchor="middle">observabilidad opcional</text>
+        </g>
+
+        <g>
+          <line x1="40" y1="488" x2="920" y2="488" stroke="var(--rule)" stroke-width="1"/>
+          <text x="40" y="506" fill="var(--soft)" font-size="8" font-family="var(--font-mono)" letter-spacing="1.2">CLAVES</text>
+
+          <rect x="40" y="520" width="14" height="10" rx="2" fill="var(--accent-wash)" stroke="var(--accent)" stroke-width="1"/>
+          <text x="62" y="529" fill="var(--muted)" font-size="9" font-family="var(--font-sans)">Datos locales</text>
+
+          <line x1="190" y1="525" x2="220" y2="525" stroke="var(--accent)" stroke-width="1.4" marker-end="url(#diagrama-proyecto-arrow-accent)"/>
+          <text x="230" y="529" fill="var(--muted)" font-size="9" font-family="var(--font-sans)">Flujo principal</text>
+
+          <line x1="390" y1="525" x2="420" y2="525" stroke="var(--link)" stroke-width="1.2" marker-end="url(#diagrama-proyecto-arrow-link)"/>
+          <text x="430" y="529" fill="var(--muted)" font-size="9" font-family="var(--font-sans)">API / correo</text>
+
+          <line x1="594" y1="525" x2="624" y2="525" stroke="var(--muted)" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#diagrama-proyecto-arrow)"/>
+          <text x="634" y="529" fill="var(--muted)" font-size="9" font-family="var(--font-sans)">Integración opcional</text>
+        </g>
+      </svg>
+    </div>
+    <p class="note">Solo el chat crea borradores en <code>backend/data/leads.jsonl</code>; el formulario de boosters envía la consulta por correo.</p>
+  </main>
+</body>
+</html>

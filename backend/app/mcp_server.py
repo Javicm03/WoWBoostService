@@ -32,7 +32,7 @@ def create_lead_draft(
 if __name__ == "__main__":
     mcp.run(
         transport=os.getenv("MCP_TRANSPORT", "stdio"),
-        # Local development should bind to loopback; Docker overrides this with 0.0.0.0.
+        # Bind to loopback locally; override MCP_HOST only when remote access is required.
         host=os.getenv("MCP_HOST", "127.0.0.1"),
         port=int(os.getenv("MCP_PORT", "8001")),
     )
