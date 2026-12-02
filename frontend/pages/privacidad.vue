@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { motion } from 'motion-v'
 import { ArrowRight, ShieldCheck } from 'lucide-vue-next'
 
 const { openAgent } = useAgentChat()
@@ -12,15 +13,15 @@ useHead({
 <template>
   <div class="site-shell privacy-page">
     <main>
-      <section class="privacy-hero">
+      <motion.section class="privacy-hero" :initial="{ opacity: 0, y: 16 }" :animate="{ opacity: 1, y: 0 }" :transition="{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }">
         <div class="container privacy-hero-inner">
           <div class="eyebrow"><span class="eyebrow-line" /> INFORMACIÓN LEGAL <span class="eyebrow-divider"></span></div>
           <h1>Tu cuenta es tuya.<br /><em>Tus datos también.</em></h1>
           <p>Explicamos qué información puede llegar al equipo cuando hablas con Azeroth Boosters y cómo la usamos en este prototipo académico.</p>
         </div>
-      </section>
+      </motion.section>
 
-      <section class="privacy-layout container">
+      <motion.section class="privacy-layout container" :initial="{ opacity: 0, y: 22 }" :whileInView="{ opacity: 1, y: 0 }" :inViewOptions="{ once: true, amount: 0.1 }" :transition="{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }">
         <aside class="privacy-aside">
           <span class="aside-label">PRIVACIDAD</span>
           <p>Claridad antes de<br /><em>cada encargo.</em></p>
@@ -30,44 +31,44 @@ useHead({
         <article class="privacy-content">
           <div class="privacy-notice"><ShieldCheck :size="20" /><p><strong>Importante:</strong> nunca envíes contraseñas, códigos de autenticación, tokens, datos bancarios ni acceso a tu cuenta. No los necesitamos para orientarte.</p></div>
 
-          <section>
+          <motion.section :initial="{ opacity: 0, y: 16 }" :whileInView="{ opacity: 1, y: 0 }" :inViewOptions="{ once: true, amount: 0.25 }" :transition="{ duration: 0.4 }">
             <span class="section-number">01</span>
             <div><h2>Alcance de esta política</h2><p>Esta página describe el tratamiento de datos en Azeroth Boosters, un proyecto académico con servicios y datos de contacto de demostración. Las referencias de precios proceden de anuncios públicos de terceros y no son tarifas propias. No representa una oferta comercial real ni sustituye asesoramiento jurídico.</p><p>La política se aplica al asistente conversacional, al formulario de solicitud de la página de boosters y a la navegación de este sitio.</p></div>
-          </section>
+          </motion.section>
 
-          <section>
+          <motion.section :initial="{ opacity: 0, y: 16 }" :whileInView="{ opacity: 1, y: 0 }" :inViewOptions="{ once: true, amount: 0.25 }" :transition="{ duration: 0.4 }">
             <span class="section-number">02</span>
             <div><h2>Qué datos podemos recibir</h2><p>Solo tratamos la información necesaria para entender una petición y responderla:</p><ul><li><strong>Conversaciones:</strong> los mensajes que escribas en el asistente y el historial necesario para mantener el contexto.</li><li><strong>Solicitudes de contacto:</strong> nombre, correo electrónico, servicio elegido y los detalles opcionales que decidas compartir.</li><li><strong>Datos técnicos mínimos:</strong> información necesaria para que la aplicación funcione y para gestionar la sesión.</li></ul><p>Las conversaciones del agente se guardan localmente en el navegador para que puedas retomarlas. Puedes crear, seleccionar y borrar conversaciones desde el propio agente. Borrarlas elimina la copia local de ese navegador; este prototipo no ofrece recuperación entre dispositivos.</p><p>Te recomendamos describir únicamente tu objetivo, presupuesto orientativo, región, modalidad y disponibilidad.</p></div>
-          </section>
+          </motion.section>
 
-          <section>
+          <motion.section :initial="{ opacity: 0, y: 16 }" :whileInView="{ opacity: 1, y: 0 }" :inViewOptions="{ once: true, amount: 0.25 }" :transition="{ duration: 0.4 }">
             <span class="section-number">03</span>
             <div><h2>Para qué usamos la información</h2><p>Usamos los datos para responder a tus preguntas, preparar una propuesta orientativa, revisar una solicitud con una persona del equipo y ponernos en contacto contigo cuando nos hayas facilitado un medio para hacerlo.</p><p>El asistente no cobra, no confirma pedidos y no realiza reservas automáticas. El precio y la disponibilidad se revisan contigo antes de empezar.</p></div>
-          </section>
+          </motion.section>
 
-          <section>
+          <motion.section :initial="{ opacity: 0, y: 16 }" :whileInView="{ opacity: 1, y: 0 }" :inViewOptions="{ once: true, amount: 0.25 }" :transition="{ duration: 0.4 }">
             <span class="section-number">04</span>
             <div><h2>Revisión humana y proveedores</h2><p>Una conversación puede enviarse al backend de la aplicación junto con su historial y un identificador de sesión para generar una respuesta. Las solicitudes claras pueden quedar como borradores pendientes de revisión humana.</p><p>Cuando envías el formulario de boosters, los datos se utilizan para preparar una respuesta por correo y recibirás una confirmación en la dirección que has indicado. Esa confirmación solo acredita la recepción de la solicitud; no confirma precio, disponibilidad, reserva ni contratación. Tu nombre, correo, servicio y detalles solo se comparten con el booster elegido si marcas expresamente la casilla de consentimiento del formulario.</p><p>En el agente conversacional, solo después de que aceptes expresamente se envía al equipo un correo con la información necesaria para revisar tu solicitud y responderte, incluido el método de contacto que proporcionaste. Un modelo secundario procesa el historial pertinente para prepararlo y no debe recibir ni conservar contraseñas, tokens, códigos ni datos de pago.</p><p>Los servicios técnicos que intervienen solo deben recibir la información necesaria para prestar esa función.</p></div>
-          </section>
+          </motion.section>
 
-          <section>
+          <motion.section :initial="{ opacity: 0, y: 16 }" :whileInView="{ opacity: 1, y: 0 }" :inViewOptions="{ once: true, amount: 0.25 }" :transition="{ duration: 0.4 }">
             <span class="section-number">05</span>
             <div><h2>Conservación y seguridad</h2><p>Conservamos la información solo mientras sea necesaria para responder, revisar una solicitud o mantener el funcionamiento del prototipo. En un entorno académico, los datos deben considerarse de prueba y no deben contener información sensible o real.</p><p>Aplicamos medidas razonables de minimización y ocultación de datos sensibles en el procesamiento. Aun así, la mejor protección es no introducir credenciales, información de pago ni datos que no sean necesarios.</p></div>
-          </section>
+          </motion.section>
 
-          <section>
+          <motion.section :initial="{ opacity: 0, y: 16 }" :whileInView="{ opacity: 1, y: 0 }" :inViewOptions="{ once: true, amount: 0.25 }" :transition="{ duration: 0.4 }">
             <span class="section-number">06</span>
             <div><h2>Tus derechos</h2><p>Puedes solicitar información sobre los datos asociados a una petición, pedir su corrección o solicitar su eliminación. También puedes oponerte a un uso concreto o pedir que se limite el tratamiento cuando corresponda.</p><p>Para este prototipo, puedes plantear cualquier solicitud a través del mismo canal de contacto utilizado para la petición original. No inventes datos personales para contactar: recuerda que los datos legales mostrados aquí son ficticios.</p></div>
-          </section>
+          </motion.section>
 
-          <section>
+          <motion.section :initial="{ opacity: 0, y: 16 }" :whileInView="{ opacity: 1, y: 0 }" :inViewOptions="{ once: true, amount: 0.25 }" :transition="{ duration: 0.4 }">
             <span class="section-number">07</span>
             <div><h2>Actualizaciones</h2><p>Podemos actualizar esta página cuando cambie el funcionamiento del proyecto. La versión visible será siempre la referencia aplicable a este prototipo.</p><p>Última actualización: 30 de noviembre de 2026.</p></div>
-          </section>
+          </motion.section>
         </article>
-      </section>
+      </motion.section>
 
-      <section class="privacy-cta container"><div><div class="eyebrow">¿TIENES ALGUNA DUDA?</div><h2>Hablemos con<br /><em>transparencia.</em></h2></div><Button @click="openAgent()" size="sm" class="nav-cta">Hablar con el asistente <ArrowRight :size="15" /></Button></section>
+      <motion.section class="privacy-cta container" :initial="{ opacity: 0, y: 22 }" :whileInView="{ opacity: 1, y: 0 }" :inViewOptions="{ once: true, amount: 0.2 }" :transition="{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }"><div><div class="eyebrow">¿TIENES ALGUNA DUDA?</div><h2>Hablemos con<br /><em>transparencia.</em></h2></div><Button @click="openAgent()" size="sm" class="nav-cta">Hablar con el asistente <ArrowRight :size="15" /></Button></motion.section>
     </main>
 
     <footer class="container footer"><NuxtLink to="/" class="brand"><img class="brand-logo brand-logo-footer" src="/images/azeroth-boosters-logo.png" alt="" /><span>AZEROTH<span class="brand-sub">BOOSTERS</span></span></NuxtLink><span>Proyecto académico · Referencias de mercado de terceros</span><NuxtLink to="/privacidad" aria-current="page">Privacidad y confianza</NuxtLink><span>© 2026 Azeroth Boosters</span></footer>

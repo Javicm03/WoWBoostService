@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { MotionConfig, animate } from 'motion-v'
 import { Toaster } from 'vue-sonner'
 import AppSidebar from '~/components/AppSidebar.vue'
 import UiSkeleton from '~/components/ui/UiSkeleton.vue'
@@ -25,6 +26,41 @@ const toasterStyle = {
   '--error-bg': '#281918',
   '--error-border': '#a94a42',
   '--error-text': '#f0b4a9',
+}
+
+function prefersReducedMotion() {
+  return typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+const pageTransition = {
+  name: 'motion-page',
+  mode: 'out-in' as const,
+  css: false,
+  onEnter(element: Element, done: () => void) {
+    if (prefersReducedMotion()) {
+      done()
+      return
+    }
+
+    animate(element, { opacity: [0, 1], y: [12, 0] }, {
+      duration: 0.28,
+      delay: 0.53,
+      ease: [0.22, 1, 0.36, 1],
+      onComplete: done,
+    })
+  },
+  onLeave(element: Element, done: () => void) {
+    if (prefersReducedMotion()) {
+      done()
+      return
+    }
+
+    animate(element, { opacity: [1, 0], y: [0, -8] }, {
+      duration: 0.16,
+      ease: 'easeIn',
+      onComplete: done,
+    })
+  },
 }
 
 const privacySkeletonSections = [
@@ -75,7 +111,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <NuxtPage />
+  <MotionConfig reducedMotion="user">
+    <NuxtPage :transition="pageTransition" />
+  </MotionConfig>
   <AppSidebar />
   <Toaster position="bottom-left" theme="dark" rich-colors class="azeroth-toaster" :style="toasterStyle" />
   <Transition name="route-skeleton">

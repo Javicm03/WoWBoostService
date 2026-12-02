@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { motion } from 'motion-v'
 import { CheckboxIndicator, CheckboxRoot } from 'reka-ui'
 import { ArrowRight, Check, ChevronLeft, ChevronRight, Search, Sparkles, Swords, X } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
@@ -244,7 +245,7 @@ async function submitBoostRequest() {
 <template>
   <div class="site-shell boosters-page">
     <main>
-      <section class="hero boosters-hero">
+      <motion.section class="hero boosters-hero" :initial="{ opacity: 0, y: 16 }" :animate="{ opacity: 1, y: 0 }" :transition="{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }">
         <div class="boosters-hero-inner">
           <div class="eyebrow"><span class="eyebrow-line" /> REGISTRO DE GREMIO <span class="eyebrow-divider"></span></div>
           <h1>Conoce a quien<br /><em>va contigo.</em></h1>
@@ -253,9 +254,9 @@ async function submitBoostRequest() {
         </div>
         <aside class="roster-index"><span>{{ String(boosters.length).padStart(2, '0') }}</span><i /> <p>BOOSTERS<br />ALIANZA · HORDA · AZEROTH</p></aside>
         <div class="hero-caption"><span class="caption-line" /> PERSONAS, NO ALGORITMOS</div>
-      </section>
+      </motion.section>
 
-      <section class="team-section container">
+      <motion.section class="team-section container" :initial="{ opacity: 0, y: 22 }" :whileInView="{ opacity: 1, y: 0 }" :inViewOptions="{ once: true, amount: 0.1 }" :transition="{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }">
         <div class="team-heading">
           <div>
             <div class="eyebrow">FICHA DEL GREMIO</div>
@@ -300,7 +301,7 @@ async function submitBoostRequest() {
           No hay boosters que coincidan con la búsqueda y los filtros.
         </p>
 
-        <article v-for="booster in paginatedBoosters" :key="booster.name" class="booster-card roster-spotlight" :class="booster.cardClass">
+        <motion.article v-for="(booster, index) in paginatedBoosters" :key="booster.name" class="booster-card roster-spotlight" :class="booster.cardClass" layout :initial="{ opacity: 0, y: 20 }" :animate="{ opacity: 1, y: 0 }" :transition="{ duration: 0.42, delay: index * 0.07, ease: [0.22, 1, 0.36, 1] }">
            <div class="booster-image-wrap">
              <img class="booster-image" :class="{ 'booster-image-loading': !isBoosterLoaded(booster.name) }" :src="booster.image" :alt="booster.alt" :data-booster-name="booster.name" loading="lazy" decoding="async" @load="markBoosterImageLoaded(booster.name)" @error="markBoosterImageLoaded(booster.name)" />
              <UiSkeleton v-if="!isBoosterLoaded(booster.name)" class="booster-image-skeleton" />
@@ -342,7 +343,7 @@ async function submitBoostRequest() {
                </div>
              </template>
            </div>
-         </article>
+         </motion.article>
 
         <nav v-if="pageCount > 1" class="booster-pagination" aria-label="Paginación de boosters">
             <button class="pagination-step" type="button" :disabled="currentPage === 1" @click="goToPage(currentPage - 1)">
@@ -366,7 +367,7 @@ async function submitBoostRequest() {
         </nav>
 
         <p class="roster-note">El precio y la disponibilidad de cada servicio se confirman con el equipo antes de empezar.</p>
-      </section>
+      </motion.section>
     </main>
 
     <footer class="container footer">

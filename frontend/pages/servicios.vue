@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { motion } from 'motion-v'
 import { ArrowRight, Swords } from 'lucide-vue-next'
 import { serviceCatalog } from '~/data/serviceCatalog'
 
@@ -13,7 +14,7 @@ useHead({
 <template>
   <div class="site-shell services-page">
     <main>
-      <section class="services-hero">
+      <motion.section class="services-hero" :initial="{ opacity: 0, y: 16 }" :animate="{ opacity: 1, y: 0 }" :transition="{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }">
         <div class="services-hero-inner">
           <div class="eyebrow"><span class="eyebrow-line" /> LIBRO DE ENCARGOS <span class="eyebrow-divider"></span></div>
           <h1>Una misión para<br /><em>cada tipo de aventurero.</em></h1>
@@ -22,20 +23,20 @@ useHead({
         </div>
         <aside class="catalog-index"><p>Elige tu objetivo.<br />El equipo prepara la ruta.</p></aside>
         <div class="hero-caption"><span class="caption-line" /> SERVICIOS PARA AZEROTH FOREVER</div>
-      </section>
+      </motion.section>
 
-      <section class="catalog-section container">
+      <motion.section class="catalog-section container" :initial="{ opacity: 0, y: 22 }" :whileInView="{ opacity: 1, y: 0 }" :inViewOptions="{ once: true, amount: 0.12 }" :transition="{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }">
         <div class="catalog-heading"><div><div class="eyebrow">ÍNDICE DEL GREMIO</div><h2>Escoge tu<br /><em>encargo.</em></h2></div><p>Precios y disponibilidad se acuerdan contigo antes de empezar. Ninguna tarjeta supone una compra ni reserva automática.</p></div>
         <div class="catalog-list">
-          <article v-for="service in serviceCatalog" :id="service.slug" :key="service.slug" class="catalog-row" tabindex="-1">
+          <motion.article v-for="(service, index) in serviceCatalog" :id="service.slug" :key="service.slug" class="catalog-row" tabindex="-1" :initial="{ opacity: 0, y: 16 }" :whileInView="{ opacity: 1, y: 0 }" :inViewOptions="{ once: true, amount: 0.12 }" :transition="{ duration: 0.4, delay: index * 0.05 }">
             <div class="card-image-wrap"><img :src="`/images/services/${service.image}`" :alt="service.alt" loading="lazy" /></div>
             <div class="card-content"><h3><Swords :size="16" /> <span>{{ service.title }}</span></h3><p>{{ service.summary }}</p></div>
             <ul class="service-details"><li v-for="item in service.items" :key="item">{{ item }}</li></ul>
             <Button variant="ghost" size="sm" class="card-link" @click="openAgent(`Hola, me interesa el servicio de ${service.title}. ¿Podrías orientarme sobre las opciones y el precio estimado?`)">Consultar <ArrowRight :size="15" /></Button>
-          </article>
+          </motion.article>
         </div>
-      </section>
-      <section class="catalog-cta container"><div class="eyebrow">¿NO SABES POR DÓNDE EMPEZAR?</div><h2>Cuéntanos tu objetivo.<br /><em>Buscaremos la mejor ruta.</em></h2><Button @click="openAgent()" size="sm" class="nav-cta">Hablar con el asistente <ArrowRight :size="15" /></Button></section>
+      </motion.section>
+      <motion.section class="catalog-cta container" :initial="{ opacity: 0, y: 22 }" :whileInView="{ opacity: 1, y: 0 }" :inViewOptions="{ once: true, amount: 0.2 }" :transition="{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }"><div class="eyebrow">¿NO SABES POR DÓNDE EMPEZAR?</div><h2>Cuéntanos tu objetivo.<br /><em>Buscaremos la mejor ruta.</em></h2><Button @click="openAgent()" size="sm" class="nav-cta">Hablar con el asistente <ArrowRight :size="15" /></Button></motion.section>
     </main>
     <footer class="container footer"><NuxtLink to="/" class="brand"><img class="brand-logo brand-logo-footer" src="/images/azeroth-boosters-logo.png" alt="" /><span>AZEROTH<span class="brand-sub">BOOSTERS</span></span></NuxtLink><span>Proyecto académico · Referencias de mercado de terceros</span><NuxtLink to="/privacidad">Privacidad y confianza</NuxtLink><span>© 2026 Azeroth Boosters</span></footer>
   </div>
