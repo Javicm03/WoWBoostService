@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Toaster } from 'vue-sonner'
 import AppSidebar from '~/components/AppSidebar.vue'
 import UiSkeleton from '~/components/ui/UiSkeleton.vue'
 
@@ -7,6 +8,24 @@ const showRouteSkeleton = ref(true)
 const skeletonPath = ref(route.path)
 const minimumDisplayMs = 700
 let hideTimer: ReturnType<typeof setTimeout> | undefined
+const toasterStyle = {
+  '--border-radius': '2px',
+  '--normal-bg': '#171d17',
+  '--normal-border': '#bd914b88',
+  '--normal-text': '#e8e1d2',
+  '--success-bg': '#17251a',
+  '--success-border': '#64886b',
+  '--success-text': '#c9e2c1',
+  '--info-bg': '#172126',
+  '--info-border': '#547e91',
+  '--info-text': '#b8d5e0',
+  '--warning-bg': '#292515',
+  '--warning-border': '#d6b84f',
+  '--warning-text': '#f0d36e',
+  '--error-bg': '#281918',
+  '--error-border': '#a94a42',
+  '--error-text': '#f0b4a9',
+}
 
 const skeletonKind = computed(() => {
   if (skeletonPath.value === '/servicios') return 'services'
@@ -45,6 +64,7 @@ onBeforeUnmount(() => {
 <template>
   <NuxtPage />
   <AppSidebar />
+  <Toaster position="bottom-left" theme="dark" rich-colors class="azeroth-toaster" :style="toasterStyle" />
   <Transition name="route-skeleton">
     <div v-if="showRouteSkeleton" class="route-skeleton-screen" role="status" aria-label="Cargando página">
       <div class="route-skeleton-page" :class="`route-skeleton-${skeletonKind}`">

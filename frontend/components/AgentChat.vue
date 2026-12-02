@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogOverlay, AlertDialogPortal, AlertDialogRoot, AlertDialogTitle } from 'reka-ui'
 import { ArrowRight, Check, Menu, MessageCircle, PanelLeft, ShieldCheck, Trash2, TriangleAlert, X } from 'lucide-vue-next'
+import { toast } from 'vue-sonner'
 
 const config = useRuntimeConfig()
 const { isOpen: chatOpen, requestedPrompt, openAgent, closeAgent } = useAgentChat()
@@ -74,11 +75,24 @@ function removeConversation(id: string) {
 }
 
 function confirmDeleteConversation() {
-  if (!conversationToDelete.value) return
-  deleteConversation(conversationToDelete.value.id)
-  conversationToDelete.value = null
-  deleteDialogOpen.value = false
-  errorMessage.value = ''
+  const conversation = conversationToDelete.value
+  if (!conversation) return
+  try {
+    if (!deleteConversation(conversation.id)) {
+      toast.error('No se pudo borrar la conversación', { description: 'No se encontró en el historial.' })
+      conversationToDelete.value = null
+      deleteDialogOpen.value = false
+      return
+    }
+    toast.success('Conversación borrada', { description: `«${conversation.title}» se eliminó del historial.` })
+    conversationToDelete.value = null
+    deleteDialogOpen.value = false
+    errorMessage.value = ''
+  } catch (error) {
+    toast.error('No se pudo borrar la conversación', {
+      description: error instanceof Error ? error.message : 'Inténtalo de nuevo.',
+    })
+  }
 }
 
 async function sendMessage(text = draft.value, emailConsent?: 'accepted' | 'declined') {
@@ -100,6 +114,13 @@ async function sendMessage(text = draft.value, emailConsent?: 'accepted' | 'decl
       method: 'POST',
       body: { message: clean || 'Confirmación para enviar un correo a un booster.', history, session_id: conversation.sessionId, email_consent: emailConsent },
     })
+    if (result.email_summary_sent) {
+      toast.success('Correo enviado al equipo', { description: 'El equipo ha recibido el resumen de la conversación.' })
+    } else if (emailConsent === 'accepted') {
+      toast.error('No se pudo enviar el correo', {
+        description: result.reply || 'El asistente no pudo completar el envío.',
+      })
+    }
     if (activeConversationId.value !== conversationId) return
     setSessionId(conversationId, result.session_id)
     if (result.draft_created && !result.email_summary_sent) setEmailConsent(conversationId, 'pending')
@@ -110,8 +131,12 @@ async function sendMessage(text = draft.value, emailConsent?: 'accepted' | 'decl
     addAssistantMessage(conversationId, result.reply, result.draft_created)
     await scrollToLatest()
   } catch (error: any) {
+    const message = error?.data?.detail || 'No he podido conectar con el asistente. Comprueba que la API de Python esté iniciada.'
+    if (emailConsent === 'accepted') {
+      toast.error('No se pudo enviar el correo', { description: message })
+    }
     if (activeConversationId.value !== conversationId) return
-    errorMessage.value = error?.data?.detail || 'No he podido conectar con el asistente. Comprueba que la API de Python esté iniciada.'
+    errorMessage.value = message
     if (emailConsent) setEmailConsent(conversationId, 'pending')
     addAssistantMessage(conversationId, errorMessage.value)
     await scrollToLatest()

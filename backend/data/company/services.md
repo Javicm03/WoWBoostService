@@ -2,6 +2,8 @@
 
 El catálogo de Azeroth Boosters es una demostración. Las cifras siguientes son precios publicados por terceros para WoW Forever, consultados el 30 de noviembre de 2026; no son tarifas de Azeroth Boosters, una media del mercado ni una oferta disponible para contratar. Los importes mostrados como «desde» dependen de las opciones y pueden cambiar.
 
+Si alguien pide «coaching», «entrenamiento» o «quiero mejorar», interpreta la intención usando `coaching.md` en vez de responder que el servicio no existe por no coincidir con una etiqueta. Para una consulta genérica de una categoría, da el ejemplo publicado más cercano de esta tabla, especifica su unidad y aclara que no es una tarifa propia. No uses un precio de JcJ como precio por sesión de coaching.
+
 ## Referencias orientativas
 
 | Servicio del catálogo | Referencia pública | Unidad y límites |

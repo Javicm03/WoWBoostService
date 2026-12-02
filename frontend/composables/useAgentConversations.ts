@@ -93,13 +93,14 @@ export function useAgentConversations() {
 
   function deleteConversation(id: string) {
     const index = conversations.value.findIndex((conversation) => conversation.id === id)
-    if (index === -1) return
+    if (index === -1) return false
     conversations.value.splice(index, 1)
     if (activeConversationId.value === id) {
       activeConversationId.value = conversations.value[0]?.id ?? null
     }
     if (!conversations.value.length) createNewConversation()
     persist()
+    return true
   }
 
   function addUserMessage(conversationId: string, content: string) {

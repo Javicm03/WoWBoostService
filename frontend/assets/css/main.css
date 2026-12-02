@@ -48,6 +48,28 @@ a { color: inherit; }
 .service-card:hover { color: #f0e7d8; }
 .chat-scroll { scrollbar-color: #5d725f transparent; scrollbar-width: thin; }
 .mobile-menu { color: #e8e1d2; }
+.azeroth-toaster {
+  font-family: 'DM Sans', sans-serif;
+}
+.azeroth-toaster [data-sonner-toast] {
+  padding: 14px 16px;
+  gap: 10px;
+  box-shadow: 0 14px 34px #0009;
+  backdrop-filter: blur(12px);
+}
+.azeroth-toaster [data-sonner-toast] [data-title] {
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+.azeroth-toaster [data-sonner-toast] [data-description] {
+  font-size: .72rem;
+  line-height: 1.55;
+  opacity: .84;
+}
+.azeroth-toaster [data-sonner-toast]:focus-visible {
+  box-shadow: 0 0 0 2px #d0a568, 0 14px 34px #0009;
+}
 @media (max-width: 900px) { .container { width: min(100% - 48px, 720px); } }
 @media (max-width: 680px) {
   .container { width: calc(100% - 36px); }
