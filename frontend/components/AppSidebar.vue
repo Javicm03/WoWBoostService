@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { DialogClose, DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, DialogTrigger } from 'reka-ui'
-import { ArrowRight, BookOpen, Compass, House, LockKeyhole, Menu, MessageCircle, ShieldCheck, UsersRound, X } from 'lucide-vue-next'
+import { ArrowRight, BookOpen, House, LockKeyhole, Menu, MessageCircle, UsersRound, X } from 'lucide-vue-next'
 
 const route = useRoute()
 const { openAgent } = useAgentChat()
@@ -11,11 +11,6 @@ const pageLinks = [
   { label: 'Servicios', description: 'Explora el catálogo', href: '/servicios', icon: BookOpen },
   { label: 'Boosters', description: 'Conoce al equipo', href: '/boosters', icon: UsersRound },
   { label: 'Privacidad', description: 'Datos y confianza', href: '/privacidad', icon: LockKeyhole },
-]
-
-const homeLinks = [
-  { label: 'Cómo funciona', href: '/#como-funciona', icon: Compass },
-  { label: 'Seguridad', href: '/#seguridad', icon: ShieldCheck },
 ]
 
 function isActive(href: string) {
@@ -77,22 +72,6 @@ function startConversation() {
             </NuxtLink>
           </section>
 
-          <section class="sidebar-group">
-            <h2>EN LA PORTADA</h2>
-            <NuxtLink
-              v-for="item in homeLinks"
-              :key="item.href"
-              :to="item.href"
-              class="sidebar-link sidebar-link-compact"
-              :class="{ 'is-active': isActive(item.href) }"
-              :aria-current="isActive(item.href) ? 'page' : undefined"
-              @click="sidebarOpen = false"
-            >
-              <component :is="item.icon" :size="17" />
-              <span>{{ item.label }}</span>
-              <ArrowRight :size="14" class="sidebar-link-arrow" />
-            </NuxtLink>
-          </section>
         </nav>
 
         <div class="sidebar-footer">
@@ -137,8 +116,6 @@ function startConversation() {
 .sidebar-link:hover>svg:first-child,.sidebar-link.is-active>svg:first-child{color:#d2ab6b}
 .sidebar-link:hover .sidebar-link-arrow,.sidebar-link.is-active .sidebar-link-arrow{opacity:1;transform:translateX(0)}
 .sidebar-link.is-active{border-color:#bd914b77;background:linear-gradient(90deg,#bd914b1c,transparent);color:#e8d2a7}
-.sidebar-link-compact{min-height:43px}
-.sidebar-link-compact>span{font-size:.72rem}
 .sidebar-footer{display:grid;gap:15px;margin-top:auto;padding-top:16px;border-top:1px solid #bd914b44}
 .sidebar-note{display:flex;align-items:center;gap:8px;padding:0 4px;color:#999487;font-size:.56rem;font-weight:600;letter-spacing:.13em}
 .sidebar-online-dot{width:7px;height:7px;border-radius:50%;background:#83a27a;box-shadow:0 0 9px #83a27a88}
